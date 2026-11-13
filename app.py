@@ -253,6 +253,22 @@ def safe_next(value) -> str:
     return "/"
 
 
+_selfie_store = None
+
+
+def get_selfie_store():
+    """Tempat menyimpan foto selfie: Backblaze B2 bila B2_ENDPOINT diisi, selain itu Supabase Storage."""
+    global _selfie_store
+    if _selfie_store is None:
+        if os.environ.get("B2_ENDPOINT"):
+            from b2 import B2Store
+
+            _selfie_store = B2Store.from_env()
+        else:
+            _selfie_store = get_client()
+    return _selfie_store
+
+
 def sniff_image(data: bytes) -> str | None:
     """Kenali jenis gambar dari isi file (bukan dari nama/Content-Type yang bisa dipalsukan)."""
     if data.startswith(b"\xff\xd8\xff"):
@@ -272,7 +288,7 @@ def purge_selfie(order_id: str) -> None:
         rows = db.select("orders", "selfie_path", eq={"id": order_id}, limit=1)
         path = rows[0]["selfie_path"] if rows else ""
         if path:
-            db.remove(SELFIE_BUCKET, [path])
+            get_selfie_store().remove(SELFIE_BUCKET, [path])
             db.update("orders", {"selfie_path": ""}, eq={"id": order_id}, columns="id")
     except Exception:
         log.warning("Gagal menghapus foto verifikasi pesanan %s", order_id, exc_info=True)
@@ -681,7 +697,7 @@ def create_app() -> Flask:
         if not ext:
             return error("Format foto harus JPG, PNG, atau WEBP.", 400)
         path = f"{uid}/{secrets.token_hex(12)}.{ext}"
-        get_client().upload_private(SELFIE_BUCKET, path, data, IMAGE_TYPES[ext])
+        get_selfie_store().upload_private(SELFIE_BUCKET, path, data, IMAGE_TYPES[ext])
         return jsonify({"path": path}), 201
 
     # ---- Kendaraan -------------------------------------------------------- #
@@ -879,7 +895,7 @@ def create_app() -> Flask:
         if not path:
             return error("Foto tidak ada (dihapus otomatis setelah pesanan selesai/dibatalkan).", 404)
         try:
-            url = db.signed_url(SELFIE_BUCKET, path, 300)
+            url = get_selfie_store().signed_url(SELFIE_BUCKET, path, 300)
         except SupabaseError as exc:
             if exc.status in (400, 404):
                 return error("Foto tidak ditemukan di Storage.", 404)
