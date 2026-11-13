@@ -1,0 +1,12 @@
+# rahasia: jangan pernah di-commit
+.env
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Vercel / OS
+.vercel/
+.DS_Store

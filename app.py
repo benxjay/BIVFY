@@ -134,12 +134,17 @@ def get_client() -> Supabase:
 
 class TTLCache:
     """Cache kecil di memori: katalog & ulasan publik jarang berubah tapi sering dibuka.
-    Dikosongkan otomatis setiap ada perubahan data, jadi admin langsung melihat hasilnya."""
+    Dikosongkan otomatis setiap ada perubahan data, jadi admin langsung melihat hasilnya.
+
+    get_or_load() memastikan hanya SATU thread yang query ke Supabase saat cache kosong;
+    thread lain menunggu hasilnya (tanpa ini, 10 pengunjung bersamaan = 10 query sama)."""
 
     def __init__(self, ttl: float):
         self.ttl = ttl
         self._data: dict = {}
         self._lock = threading.Lock()
+        self._key_locks: dict = {}
+        self._gen = 0  # naik tiap clear(): hasil query lama tidak boleh menimpa cache baru
 
     def get(self, key):
         with self._lock:
@@ -154,12 +159,69 @@ class TTLCache:
             self._data[key] = (time.monotonic() + self.ttl, value)
         return value
 
+    def get_or_load(self, key, loader):
+        value = self.get(key)
+        if value is not None:
+            return value
+        with self._lock:
+            key_lock = self._key_locks.setdefault(key, threading.Lock())
+        with key_lock:
+            value = self.get(key)  # thread lain mungkin sudah mengisi saat kita menunggu
+            if value is not None:
+                return value
+            gen = self._gen
+            value = loader()
+            with self._lock:
+                if gen == self._gen:  # tidak ada perubahan data selama query berjalan
+                    self._data[key] = (time.monotonic() + self.ttl, value)
+            return value
+
     def clear(self):
         with self._lock:
             self._data.clear()
+            self._gen += 1
 
 
-cache = TTLCache(ttl=30)
+class RateLimiter:
+    """Batas sederhana per kunci (mis. IP): maksimal `limit` kejadian per `window` detik."""
+
+    def __init__(self, limit: int, window: float):
+        self.limit = limit
+        self.window = window
+        self._hits: dict = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            if len(self._hits) > 5000:  # bersihkan kunci lama supaya memori tidak membengkak
+                self._hits = {k: v for k, v in self._hits.items() if v and v[-1] > now - self.window}
+            recent = [t for t in self._hits.get(key, []) if t > now - self.window]
+            if len(recent) >= self.limit:
+                self._hits[key] = recent
+                return False
+            recent.append(now)
+            self._hits[key] = recent
+            return True
+
+
+# TTL panjang aman karena cache dikosongkan setiap admin mengubah data.
+# (Bila dijalankan dengan beberapa worker gunicorn, tiap worker punya cache sendiri:
+#  turunkan CACHE_TTL di .env, mis. 60.)
+cache = TTLCache(ttl=float(os.environ.get("CACHE_TTL", "120")))
+# Header untuk data publik: browser memakai ulang 30 dtk, CDN (mis. Vercel) 30 dtk lalu
+# menyajikan data lama sambil memperbarui di belakang layar. Dipasang langsung di route
+# (tanpa menyentuh session) supaya tidak ada "Vary: Cookie" yang membuat CDN menyimpan
+# salinan terpisah per pengunjung. Panel admin sebaiknya memanggil API dengan ?_=<timestamp>.
+PUBLIC_CACHE = "public, max-age=30, s-maxage=30, stale-while-revalidate=120"
+review_limiter = RateLimiter(limit=5, window=600)  # 5 ulasan / 10 menit / IP
+
+
+def cached_vehicles() -> list:
+    """Daftar kendaraan dari cache (1 query per TTL, dipakai bersama oleh semua endpoint)."""
+    return cache.get_or_load(
+        "vehicles", lambda: get_client().select("vehicles", VEHICLE_FIELDS, order="pos.asc")
+    )
 
 
 def next_front_pos(table_name: str) -> int:
@@ -241,9 +303,7 @@ def parse_review(data: dict) -> dict:
         raise ValidationError("Komentar minimal 10 karakter.")
     vehicle_id = data.get("vehicle_id") or None
     if vehicle_id is not None:
-        if not isinstance(vehicle_id, str) or not get_client().select(
-            "vehicles", "id", eq={"id": vehicle_id}, limit=1
-        ):
+        if not isinstance(vehicle_id, str) or not any(v["id"] == vehicle_id for v in cached_vehicles()):
             raise ValidationError("Kendaraan tidak ditemukan.")
     return {
         "customer_name": _text(data, "customer_name", max_len=60),
@@ -376,7 +436,10 @@ def create_app() -> Flask:
 
     # ---- File statis (CSS / JS) -------------------------------------------- #
 
-    static_root = BASE_DIR / "static"
+    # Di Vercel file statis dilayani CDN dari public/; lokal tetap jalan dari salah satu folder.
+    static_root = BASE_DIR / "public" / "static"
+    if not static_root.is_dir():
+        static_root = BASE_DIR / "static"
 
     @app.get("/static/<path:filename>", endpoint="static")
     def static_files(filename):
@@ -564,10 +627,9 @@ def create_app() -> Flask:
 
     @app.get("/api/vehicles")
     def list_vehicles():
-        rows = cache.get("vehicles")
-        if rows is None:
-            rows = cache.set("vehicles", get_client().select("vehicles", VEHICLE_FIELDS, order="pos.asc"))
-        return jsonify(rows)
+        resp = jsonify(cached_vehicles())
+        resp.headers["Cache-Control"] = PUBLIC_CACHE
+        return resp
 
     @app.post("/api/vehicles")
     @admin_required
@@ -619,26 +681,29 @@ def create_app() -> Flask:
         if status:
             if status not in REVIEW_STATUSES:
                 return error("Status tidak valid.", 400)
-            if not session.get("admin") and status != "approved":
+            if status != "approved" and not session.get("admin"):
                 return error("Perlu login admin.", 401)
             if status == "approved":
-                rows = cache.get("reviews:approved")
-                if rows is None:
-                    rows = cache.set(
-                        "reviews:approved",
-                        db.select("reviews", REVIEW_FIELDS, eq={"status": "approved"}, order="pos.asc"),
-                    )
+                rows = cache.get_or_load(
+                    "reviews:approved",
+                    lambda: db.select("reviews", REVIEW_FIELDS, eq={"status": "approved"}, order="pos.asc"),
+                )
             else:
                 rows = db.select("reviews", REVIEW_FIELDS, eq={"status": status}, order="pos.asc")
         elif not session.get("admin"):
             return error("Perlu login admin.", 401)
         else:
             rows = db.select("reviews", REVIEW_FIELDS, order="pos.asc")
-        return jsonify([review_out(r) for r in rows])
+        resp = jsonify([review_out(r) for r in rows])
+        if status == "approved":
+            resp.headers["Cache-Control"] = PUBLIC_CACHE
+        return resp
 
     @app.post("/api/reviews")
     def submit_review():
         """Publik boleh kirim ulasan, tetapi statusnya selalu 'pending'."""
+        if not review_limiter.allow(request.remote_addr or "?"):
+            return error("Terlalu banyak ulasan dalam waktu singkat. Coba lagi beberapa menit lagi.", 429)
         data = parse_review(request.get_json(silent=True))
         row = {
             **data,

@@ -90,7 +90,13 @@ class Supabase:
     def upload(self, bucket, path, content: bytes, content_type: str) -> str:
         self._request(
             "POST", f"/storage/v1/object/{bucket}/{path}", data=content,
-            headers={"Content-Type": content_type, "x-upsert": "false"},
+            # Nama file acak & tidak pernah ditimpa, jadi aman di-cache browser/CDN 1 tahun.
+            # Tanpa ini setiap kunjungan mengunduh ulang gambar dari Storage (egress).
+            headers={
+                "Content-Type": content_type,
+                "x-upsert": "false",
+                "cache-control": "max-age=31536000",
+            },
         )
         return f"{self.url}/storage/v1/object/public/{bucket}/{path}"
 
