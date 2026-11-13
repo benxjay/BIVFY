@@ -58,6 +58,36 @@
   };
   const ORDER_STEPS = ["menunggu", "siap", "selesai"];
 
+  // Kompres foto di browser sebelum diunggah: sisi terpanjang 900 px, JPEG kualitas 0.7
+  // (foto 3-5 MB jadi sekitar 100-200 KB), supaya kuota Storage tidak cepat habis.
+  async function compressImage(file, max = 900, quality = 0.7) {
+    let src;
+    let objectUrl = "";
+    if (window.createImageBitmap) {
+      src = await createImageBitmap(file);
+    } else {
+      objectUrl = URL.createObjectURL(file);
+      src = await new Promise((ok, no) => {
+        const img = new Image();
+        img.onload = () => ok(img);
+        img.onerror = () => no(new Error("Foto tidak bisa dibaca."));
+        img.src = objectUrl;
+      });
+    }
+    const w = src.width || src.naturalWidth;
+    const h = src.height || src.naturalHeight;
+    const scale = Math.min(1, max / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    canvas.getContext("2d").drawImage(src, 0, 0, canvas.width, canvas.height);
+    if (src.close) src.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", quality));
+    if (!blob) throw new Error("Foto tidak bisa diproses.");
+    return blob;
+  }
+
   async function api(url, options = {}) {
     const res = await fetch(url, {
       headers: { "Content-Type": "application/json" },
@@ -811,12 +841,17 @@
               <div class="section-number">3</div>
               <div class="section-content">
                 <h3>Verifikasi wajah</h3>
-                <p>Siapkan KTP dan ambil foto wajah untuk verifikasi cepat.</p>
-                <button type="button" class="verify-box">
-                  <span class="camera-placeholder"></span>
-                  <span><strong>Mulai verifikasi</strong><small>Proses sekitar 1 menit</small></span>
+                <p>Ambil foto selfie dengan wajah terlihat jelas. Foto hanya dipakai untuk verifikasi dan dihapus setelah sewa selesai.</p>
+                <input type="file" accept="image/*" capture="user" data-selfie-file hidden>
+                <input type="hidden" name="selfie" value="">
+                <button type="button" class="verify-box" data-selfie-btn>
+                  <span class="camera-placeholder" data-selfie-ph></span>
+                  <img class="selfie-thumb" data-selfie-preview alt="" hidden>
+                  <span><strong data-selfie-title>Ambil foto selfie</strong><small data-selfie-sub>Tanpa masker atau kacamata hitam</small></span>
                   ${icon("arrow")}
                 </button>
+                <em data-err="selfie" hidden>Foto selfie wajib diambil</em>
+                <small class="selfie-msg" data-selfie-msg hidden></small>
               </div>
             </section>
             <section class="form-section">
@@ -899,6 +934,58 @@
       b.addEventListener("click", () => setDays(days + Number(b.dataset.step))),
     );
 
+    // ---- verifikasi wajah: ambil selfie -> kompres -> unggah ke server ----
+    const selfieFile = $("[data-selfie-file]", m.el);
+    const selfieBtn = $("[data-selfie-btn]", m.el);
+    const selfieThumb = $("[data-selfie-preview]", m.el);
+    const selfiePh = $("[data-selfie-ph]", m.el);
+    const selfieTitle = $("[data-selfie-title]", m.el);
+    const selfieSub = $("[data-selfie-sub]", m.el);
+    const selfieMsg = $("[data-selfie-msg]", m.el);
+    let uploading = false;
+    let thumbUrl = "";
+    selfieBtn.addEventListener("click", () => {
+      if (!uploading) selfieFile.click();
+    });
+    selfieFile.addEventListener("change", async () => {
+      const file = selfieFile.files[0];
+      selfieFile.value = "";
+      if (!file || uploading) return;
+      uploading = true;
+      form.elements.selfie.value = "";
+      selfieBtn.disabled = true;
+      selfieMsg.hidden = true;
+      selfieSub.textContent = "Mengunggah…";
+      try {
+        const blob = await compressImage(file);
+        const fd = new FormData();
+        fd.append("file", blob, "selfie.jpg");
+        // headers kosong: biarkan browser mengisi Content-Type multipart beserta boundary-nya
+        const { path } = await api("/api/upload-selfie", { method: "POST", body: fd, headers: {} });
+        form.elements.selfie.value = path;
+        if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+        thumbUrl = URL.createObjectURL(blob);
+        selfieThumb.src = thumbUrl;
+        selfieThumb.hidden = false;
+        selfiePh.hidden = true;
+        selfieTitle.textContent = "Foto selfie siap";
+        selfieSub.textContent = "Ketuk untuk ambil ulang";
+      } catch (err) {
+        selfieSub.textContent = "Tanpa masker atau kacamata hitam";
+        selfieMsg.textContent =
+          err.status === 401
+            ? "Sesi login berakhir. Silakan masuk lagi."
+            : err.status && err.status < 500
+              ? err.message
+              : "Foto belum terunggah. Coba lagi.";
+        selfieMsg.hidden = false;
+      } finally {
+        uploading = false;
+        selfieBtn.disabled = false;
+        showErrors();
+      }
+    });
+
     $$("[data-close]", m.el).forEach((b) => b.addEventListener("click", m.close));
     $$("[data-terms]", m.el).forEach((b) => b.addEventListener("click", openTerms));
     form.addEventListener("input", showErrors);
@@ -918,7 +1005,11 @@
       submitted = true;
       showErrors();
       const f = form.elements;
-      if (!(f.name.value.trim() && f.phone.value.trim() && f.email.value.trim() && f.agree.checked) || sending)
+      if (
+        !(f.name.value.trim() && f.phone.value.trim() && f.email.value.trim() && f.selfie.value && f.agree.checked) ||
+        sending ||
+        uploading
+      )
         return;
       setDays(Number(daysInput.value));
       sending = true;
@@ -938,6 +1029,7 @@
             renter_name: f.name.value.trim(),
             renter_phone: f.phone.value.trim(),
             renter_email: f.email.value.trim(),
+            selfie_path: f.selfie.value,
           }),
         });
         state.orders.unshift(toOrder(order));

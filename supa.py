@@ -100,6 +100,30 @@ class Supabase:
         )
         return f"{self.url}/storage/v1/object/public/{bucket}/{path}"
 
+    def upload_private(self, bucket, path, content: bytes, content_type: str) -> str:
+        """Unggah ke bucket PRIVATE. Mengembalikan path-nya (bukan URL); lihat signed_url()."""
+        self._request(
+            "POST", f"/storage/v1/object/{bucket}/{path}", data=content,
+            headers={"Content-Type": content_type, "x-upsert": "false"},
+        )
+        return path
+
+    def signed_url(self, bucket, path, expires_in: int = 300) -> str:
+        """Link sementara (default 5 menit) untuk melihat file di bucket private."""
+        res = self._request(
+            "POST", f"/storage/v1/object/sign/{bucket}/{path}", json={"expiresIn": expires_in}
+        )
+        signed = res.json()["signedURL"]
+        if signed.startswith("http"):
+            return signed
+        if not signed.startswith("/storage/v1"):
+            signed = f"/storage/v1{signed}"
+        return f"{self.url}{signed}"
+
+    def remove(self, bucket, paths) -> None:
+        """Hapus satu atau beberapa file dari Storage."""
+        self._request("DELETE", f"/storage/v1/object/{bucket}", json={"prefixes": list(paths)})
+
     # ---- auth ----------------------------------------------------------- #
 
     def auth_user(self, access_token: str):

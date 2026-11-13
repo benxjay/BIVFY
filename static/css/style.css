@@ -1335,6 +1335,25 @@ footer a {
   color: var(--muted);
   font-size: 9px;
 }
+.selfie-thumb {
+  width: 45px;
+  height: 45px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.verify-box:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.form-section em[data-err="selfie"],
+.selfie-msg {
+  display: block;
+  margin-top: 8px;
+  color: var(--red);
+  font-size: 10px;
+  font-style: normal;
+}
 .payment-list {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

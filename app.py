@@ -39,6 +39,8 @@ SUPABASE_PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip(
 # Opsional: alamat publik situs (mis. https://amarpal.example.com). Kosong = ikut alamat request.
 SITE_URL = os.environ.get("SITE_URL", "").strip().rstrip("/")
 STORAGE_BUCKET = os.environ.get("SUPABASE_BUCKET", "vehicle-images")
+# Bucket PRIVATE untuk foto verifikasi wajah (dibuat lewat supabase_update_v3_selfie.sql).
+SELFIE_BUCKET = os.environ.get("SUPABASE_SELFIE_BUCKET", "selfie")
 
 # Akun admin. Ganti lewat file .env.
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@amarpal.id")
@@ -51,6 +53,11 @@ IMAGE_TYPES = {
     "webp": "image/webp",
     "gif": "image/gif",
 }
+
+MAX_SELFIE_BYTES = 2 * 1024 * 1024  # browser sudah mengompres ke ~150 KB; ini hanya batas pengaman
+# Foto selfie dihapus dari Storage saat pesanan berstatus ini (hemat kuota & data pribadi tidak menumpuk).
+PURGE_SELFIE_ON = ("selesai", "dibatalkan")
+SELFIE_PATH_RE = re.compile(r"[0-9a-f\-]{36}/[0-9a-f]{24}\.(?:jpg|png|webp)")
 
 ICONS = {
     "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
@@ -215,6 +222,7 @@ cache = TTLCache(ttl=float(os.environ.get("CACHE_TTL", "120")))
 # salinan terpisah per pengunjung. Panel admin sebaiknya memanggil API dengan ?_=<timestamp>.
 PUBLIC_CACHE = "public, max-age=30, s-maxage=30, stale-while-revalidate=120"
 review_limiter = RateLimiter(limit=5, window=600)  # 5 ulasan / 10 menit / IP
+selfie_limiter = RateLimiter(limit=10, window=600)  # 10 unggahan selfie / 10 menit / akun
 
 
 def cached_vehicles() -> list:
@@ -243,6 +251,31 @@ def safe_next(value) -> str:
     if isinstance(value, str) and value.startswith("/") and not value.startswith("//") and "\\" not in value:
         return value[:200]
     return "/"
+
+
+def sniff_image(data: bytes) -> str | None:
+    """Kenali jenis gambar dari isi file (bukan dari nama/Content-Type yang bisa dipalsukan)."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def purge_selfie(order_id: str) -> None:
+    """Hapus foto verifikasi pesanan dari Storage lalu kosongkan kolomnya.
+    Tidak fatal bila gagal: status pesanan sudah tersimpan, kegagalan hanya dicatat di log."""
+    try:
+        db = get_client()
+        rows = db.select("orders", "selfie_path", eq={"id": order_id}, limit=1)
+        path = rows[0]["selfie_path"] if rows else ""
+        if path:
+            db.remove(SELFIE_BUCKET, [path])
+            db.update("orders", {"selfie_path": ""}, eq={"id": order_id}, columns="id")
+    except Exception:
+        log.warning("Gagal menghapus foto verifikasi pesanan %s", order_id, exc_info=True)
 
 
 # --------------------------------------------------------------------------- #
@@ -555,9 +588,15 @@ def create_app() -> Flask:
     @app.post("/api/orders")
     @login_required
     def create_order():
-        data = parse_order(request.get_json(silent=True))
+        body = request.get_json(silent=True)
+        data = parse_order(body)
         db = get_client()
         uid = session["uid"]
+
+        # Foto verifikasi wajah wajib; path harus milik akun ini (diunggah lewat /api/upload-selfie).
+        selfie = str(body.get("selfie_path") or "")
+        if not SELFIE_PATH_RE.fullmatch(selfie) or not selfie.startswith(f"{uid}/"):
+            return error("Foto verifikasi wajah wajib diunggah.", 400)
 
         pending = db.select("orders", "id", eq={"customer_id": uid, "status": "menunggu"}, limit=MAX_OPEN_ORDERS)
         if len(pending) >= MAX_OPEN_ORDERS:
@@ -591,6 +630,7 @@ def create_app() -> Flask:
             "renter_name": data["renter_name"],
             "renter_phone": data["renter_phone"],
             "renter_email": data["renter_email"],
+            "selfie_path": selfie,
         }
         saved = None
         for attempt in range(4):  # kode acak bisa bentrok (sangat jarang): coba lagi
@@ -621,7 +661,28 @@ def create_app() -> Flask:
         )
         if not rows:
             return error("Pesanan tidak ditemukan atau sudah diproses admin.", 409)
+        purge_selfie(oid)
         return jsonify(rows[0])
+
+    @app.post("/api/upload-selfie")
+    @login_required
+    def upload_selfie():
+        """Unggah foto verifikasi wajah ke bucket private. Mengembalikan path, bukan URL."""
+        uid = session["uid"]
+        if not selfie_limiter.allow(uid):
+            return error("Terlalu banyak unggahan foto. Coba lagi beberapa menit lagi.", 429)
+        file = request.files.get("file")
+        if file is None:
+            return error("Foto tidak ada.", 400)
+        data = file.read(MAX_SELFIE_BYTES + 1)
+        if len(data) > MAX_SELFIE_BYTES:
+            return error("Ukuran foto terlalu besar.", 413)
+        ext = sniff_image(data)
+        if not ext:
+            return error("Format foto harus JPG, PNG, atau WEBP.", 400)
+        path = f"{uid}/{secrets.token_hex(12)}.{ext}"
+        get_client().upload_private(SELFIE_BUCKET, path, data, IMAGE_TYPES[ext])
+        return jsonify({"path": path}), 201
 
     # ---- Kendaraan -------------------------------------------------------- #
 
@@ -786,7 +847,7 @@ def create_app() -> Flask:
                 return error("Status tidak valid.", 400)
             eq = {"status": status}
         rows = get_client().select(
-            "orders", f"{ORDER_FIELDS},customer_id,profiles(full_name,email)",
+            "orders", f"{ORDER_FIELDS},customer_id,selfie_path,profiles(full_name,email)",
             eq=eq, order="created_at.desc", limit=500,
         )
         return jsonify(rows)
@@ -804,7 +865,26 @@ def create_app() -> Flask:
         saved = get_client().update("orders", changes, eq={"id": oid}, columns=ORDER_FIELDS)
         if not saved:
             return error("Pesanan tidak ditemukan.", 404)
+        if status in PURGE_SELFIE_ON:
+            purge_selfie(oid)
         return jsonify(saved[0])
+
+    @app.get("/api/admin/orders/<oid>/selfie")
+    @admin_required
+    def admin_order_selfie(oid):
+        """Link sementara (5 menit) ke foto verifikasi pesanan. Bucket-nya private."""
+        db = get_client()
+        rows = db.select("orders", "selfie_path", eq={"id": oid}, limit=1)
+        path = rows[0]["selfie_path"] if rows else ""
+        if not path:
+            return error("Foto tidak ada (dihapus otomatis setelah pesanan selesai/dibatalkan).", 404)
+        try:
+            url = db.signed_url(SELFIE_BUCKET, path, 300)
+        except SupabaseError as exc:
+            if exc.status in (400, 404):
+                return error("Foto tidak ditemukan di Storage.", 404)
+            raise
+        return jsonify({"url": url})
 
     @app.get("/api/admin/customers")
     @admin_required
