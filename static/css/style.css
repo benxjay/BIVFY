@@ -327,11 +327,9 @@
   .vehicle.car { left: 1%; width: 51%; }
   .vehicle.motor { left: 66%; width: 29%; }
 }
-/* Tanpa gerak: tampilkan adegan diam, lalu pudar (bukan menyapu ke atas). */
+/* Preferensi kurangi gerak: hanya ganti cara keluar splash (pudar, bukan menyapu ke atas). Animasi kendaraan tetap jalan. */
 @media (prefers-reduced-motion: reduce) {
   .splash { animation: splashFade 0.4s calc(var(--hold) - 0.9s) forwards; }
-  .splash *, .splash *::before, .splash *::after { animation: none !important; }
-  .streak, .puff { display: none; }
 }
 
 .site-header {
