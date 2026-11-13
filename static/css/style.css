@@ -113,18 +113,25 @@
   transform: translateY(1px);
 }
 
+/* ---------- Splash: motor dan mobil melaju ---------- */
 .splash {
+  --w: min(94vw, 800px);
+  --hold: 3s; /* lama splash tampil sebelum naik keluar; samakan dengan SPLASH_MS di app.js */
   position: fixed;
   z-index: 1000;
   inset: 0;
   display: grid;
   place-items: center;
-  background: #c90f29;
-  color: white;
-  animation: splashOut 0.55s 2.6s forwards cubic-bezier(0.7, 0, 0.3, 1);
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(65% 48% at 50% 56%, rgba(255, 190, 110, 0.28), transparent 70%),
+    linear-gradient(180deg, #d6142f 0%, #c90f29 55%, #b30d25 100%);
+  animation: splashOut 0.55s var(--hold) forwards cubic-bezier(0.7, 0, 0.3, 1);
 }
 .splash-skip {
   position: absolute;
+  z-index: 2;
   right: 32px;
   top: 28px;
   border: 1px solid rgba(255, 255, 255, 0.5);
@@ -135,53 +142,149 @@
   font-weight: 600;
 }
 .splash-content {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
-.splash .logo-mark {
-  width: 58px;
-  height: 58px;
-  margin-bottom: 30px;
-}
 .splash h1 {
-  margin: 24px 0 4px;
+  margin: 26px 0 4px;
   font-size: 34px;
   font-weight: 800;
+  letter-spacing: -0.03em;
+  animation: splashText 0.6s 0.35s backwards ease-out;
 }
 .splash p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.76);
+  color: rgba(255, 255, 255, 0.8);
   font-size: 14px;
+  animation: splashText 0.6s 0.5s backwards ease-out;
 }
-.scooter-animation {
+
+/* panggung: kota, lampu jalan, jalan, kendaraan */
+.splash-stage {
+  --road: clamp(84px, calc(var(--w) * 0.15), 120px);
   position: relative;
-  width: 210px;
-  height: 82px;
-  display: grid;
-  place-items: center;
-  animation: scooterMove 1.2s ease-in-out infinite;
-}
-.scooter-animation svg {
-  position: relative;
-  z-index: 1;
-}
-.road-line {
-  position: absolute;
-  bottom: 0;
-  width: 210px;
-  height: 2px;
+  width: 100%;
+  height: clamp(204px, calc(var(--w) * 0.4), 300px);
   overflow: hidden;
-  background: repeating-linear-gradient(90deg, white 0 14px, transparent 14px 28px);
-  animation: road 0.5s linear infinite;
 }
+.stage-sky,
+.stage-lamps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+}
+.stage-sky {
+  bottom: calc(var(--road) - 2px);
+  height: 120px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='100' viewBox='0 0 480 100'%3E%3Crect x='0' y='62' width='40' height='38' fill='%23a50c23'/%3E%3Crect x='40' y='48' width='28' height='52' fill='%23a50c23'/%3E%3Crect x='68' y='70' width='36' height='30' fill='%23a50c23'/%3E%3Crect x='112' y='68' width='60' height='32' fill='%23a50c23'/%3E%3Cpath d='M120 68a22 22 0 0 1 44 0z' fill='%23a50c23'/%3E%3Crect x='141' y='38' width='2.4' height='10' fill='%23a50c23'/%3E%3Crect x='176' y='32' width='7' height='68' fill='%23a50c23'/%3E%3Cpath d='M176 32l3.5-9 3.5 9z' fill='%23a50c23'/%3E%3Crect x='190' y='56' width='34' height='44' fill='%23a50c23'/%3E%3Crect x='224' y='0' width='0' height='100' fill='%23a50c23'/%3E%3Crect x='262' y='40' width='44' height='60' fill='%23a50c23'/%3E%3Crect x='306' y='64' width='30' height='36' fill='%23a50c23'/%3E%3Crect x='336' y='52' width='26' height='48' fill='%23a50c23'/%3E%3Crect x='348' y='34' width='2' height='18' fill='%23a50c23'/%3E%3Crect x='362' y='68' width='50' height='32' fill='%23a50c23'/%3E%3Crect x='412' y='58' width='34' height='42' fill='%23a50c23'/%3E%3Crect x='446' y='74' width='34' height='26' fill='%23a50c23'/%3E%3Cpath d='M250 100Q256 76 249 52' stroke='%23a50c23' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M249 52q-13.5 -2 -27 7' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M249 52q-10.5 -15 -21 -6' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M249 52q-4.0 -22 -8 -13' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M249 52q5.0 -22 10 -13' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M249 52q11.0 -14 22 -5' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M249 52q13.5 -1 27 8' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M466 100Q472 76 465 56' stroke='%23a50c23' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M465 56q-13.5 -2 -27 7' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M465 56q-10.5 -15 -21 -6' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M465 56q-4.0 -22 -8 -13' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M465 56q5.0 -22 10 -13' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M465 56q11.0 -14 22 -5' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M465 56q13.5 -1 27 8' stroke='%23a50c23' stroke-width='2.8' fill='none' stroke-linecap='round'/%3E%3Crect x='8' y='70' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='20' y='70' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='14' y='80' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='46' y='58' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='54' y='58' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='46' y='70' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='76' y='78' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='90' y='78' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='196' y='66' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='208' y='66' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='196' y='78' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='270' y='50' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='282' y='50' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='294' y='50' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='270' y='62' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='294' y='62' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='282' y='74' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='312' y='74' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='322' y='74' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='342' y='62' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='368' y='78' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='382' y='78' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='396' y='78' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='420' y='68' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3Crect x='432' y='68' width='3' height='4' fill='%23ffc46b' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 576px 120px;
+  animation: panSky 30s linear infinite;
+}
+.stage-lamps {
+  bottom: calc(var(--road) - 1px);
+  height: 96px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='80' viewBox='0 0 240 80'%3E%3Crect x='36' y='12' width='2.6' height='68' fill='%237d0a1a'/%3E%3Cpath d='M37 14q0-8 14-8' stroke='%237d0a1a' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Crect x='48' y='5' width='10' height='4' rx='2' fill='%23ffd98a'/%3E%3Cellipse cx='53' cy='11' rx='9' ry='3' fill='%23ffd98a' opacity='.18'/%3E%3C/svg%3E");
+  background-size: 288px 96px;
+  animation: panLamps 1.9s linear infinite;
+}
+.stage-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--road);
+  border-top: 5px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, #8f0b20, #6a0717);
+}
+.stage-road::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 28px, transparent 28px 64px);
+  animation: panLane 0.3s linear infinite;
+}
+.stage-lane {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--w);
+  height: 100%;
+  translate: -50% 0;
+}
+.vehicle {
+  position: absolute;
+  animation: driveIn 1.35s cubic-bezier(0.12, 0.8, 0.2, 1) backwards;
+}
+.vehicle svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.vehicle.car {
+  left: 2%;
+  bottom: calc(var(--road) * 0.2 - 6px);
+  width: 46%;
+  animation-delay: 0.25s;
+}
+.vehicle.motor {
+  left: 64%;
+  bottom: calc(var(--road) * 0.62 - 6px);
+  width: 25%;
+}
+.car svg { animation: bob 0.5s ease-in-out infinite; }
+.motor svg { animation: bob 0.42s ease-in-out -0.1s infinite; }
+.vehicle .wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 0.6s linear infinite;
+}
+.motor .wheel { animation-duration: 0.5s; }
+.vehicle .beam { animation: beamOn 0.5s 0.55s backwards; }
+.car .beam { animation-delay: 0.8s; }
+
+/* asap knalpot motor */
+.puff {
+  position: absolute;
+  left: 2%;
+  top: 68%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  animation: puff 0.9s ease-out infinite;
+}
+.puff:nth-of-type(2) { animation-delay: 0.3s; }
+.puff:nth-of-type(3) { animation-delay: 0.6s; }
+
+/* garis kecepatan */
+.streak {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  width: var(--l);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), transparent);
+  opacity: 0;
+  animation: streak var(--d) linear var(--t) infinite;
+}
+
 .progress {
   width: 210px;
   height: 3px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.25);
-  margin-top: 35px;
+  margin-top: 30px;
   overflow: hidden;
 }
 .progress span {
@@ -190,31 +293,45 @@
   height: 100%;
   background: white;
   transform-origin: left;
-  animation: progress 2.6s linear;
+  animation: progress var(--hold) linear;
 }
-@keyframes progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+
+@keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes panSky { to { background-position-x: -576px; } }
+@keyframes panLamps { to { background-position-x: -288px; } }
+@keyframes panLane { to { background-position-x: -64px; } }
+@keyframes driveIn { from { transform: translateX(-110vw); } }
+@keyframes bob { 50% { transform: translateY(-1.5px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes beamOn { from { opacity: 0; } 35% { opacity: 0.9; } 55% { opacity: 0.2; } to { opacity: 1; } }
+@keyframes puff {
+  0% { opacity: 0.55; transform: translate(0, 0) scale(0.6); }
+  100% { opacity: 0; transform: translate(-38px, -8px) scale(2.6); }
 }
-@keyframes road {
-  to {
-    background-position: -28px 0;
-  }
+@keyframes streak {
+  0% { opacity: 0; transform: translateX(34px); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-180px); }
 }
-@keyframes scooterMove {
-  50% {
-    transform: translateY(-3px);
-  }
-}
+@keyframes splashText { from { opacity: 0; } }
 @keyframes splashOut {
-  to {
-    transform: translateY(-100%);
-    visibility: hidden;
-  }
+  to { transform: translateY(-100%); visibility: hidden; }
+}
+@keyframes splashFade {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (max-width: 520px) {
+  .splash-skip { right: 16px; top: 16px; }
+  .splash h1 { font-size: 30px; }
+  .vehicle.car { left: 1%; width: 51%; }
+  .vehicle.motor { left: 66%; width: 29%; }
+}
+/* Tanpa gerak: tampilkan adegan diam, lalu pudar (bukan menyapu ke atas). */
+@media (prefers-reduced-motion: reduce) {
+  .splash { animation: splashFade 0.4s calc(var(--hold) - 0.9s) forwards; }
+  .splash *, .splash *::before, .splash *::after { animation: none !important; }
+  .streak, .puff { display: none; }
 }
 
 .site-header {

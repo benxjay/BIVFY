@@ -1100,7 +1100,8 @@
   applyTheme();
   setMenu(false);
   renderOrders();
-  setTimeout(() => $("#splash")?.remove(), 2600);
+  const SPLASH_MS = 3000; // samakan dengan --hold di .splash (style.css)
+  setTimeout(() => $("#splash")?.remove(), SPLASH_MS + 600); // +600 ms: tunggu animasi naik selesai
   Promise.all([loadVehicles(), loadMe()]).then(resumePending);
   loadReviews();
 })();

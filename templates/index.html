@@ -25,10 +25,127 @@
   <div class="splash" id="splash">
     <button class="splash-skip" type="button" data-action="skip-splash">Lewati</button>
     <div class="splash-content">
-      {{ logo(True) }}
-      <div class="scooter-animation">
-        {{ icon('bike', 84) }}
-        <div class="road-line"></div>
+      <div class="splash-stage" aria-hidden="true">
+        <div class="stage-sky"></div>
+        <div class="stage-lamps"></div>
+        <div class="stage-road"></div>
+        <div class="stage-lane">
+          <i class="streak" style="--x:36%;--y:46px;--l:74px;--d:.7s;--t:1.1s"></i>
+          <i class="streak" style="--x:58%;--y:92px;--l:52px;--d:.9s;--t:1.4s"></i>
+          <i class="streak" style="--x:12%;--y:64px;--l:90px;--d:.8s;--t:1.8s"></i>
+          <i class="streak" style="--x:80%;--y:70px;--l:60px;--d:.75s;--t:1.25s"></i>
+          <i class="streak" style="--x:48%;--y:30px;--l:66px;--d:.85s;--t:2.1s"></i>
+          <div class="vehicle motor">
+            <i class="puff"></i><i class="puff"></i><i class="puff"></i>
+            <svg class="motor-svg" viewBox="0 0 140 104" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+  <defs>
+    <linearGradient id="sp-beam-m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe29a" stop-opacity=".75"/><stop offset="1" stop-color="#ffe29a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <ellipse cx="72" cy="98" rx="66" ry="3.2" fill="#2a0409" opacity=".35"/>
+  <polygon class="beam" points="109,41 205,24 205,62 109,46" fill="url(#sp-beam-m)"/>
+  <!-- mesin + knalpot -->
+  <rect x="40" y="76" width="24" height="12" rx="6" fill="#2c1a1e"/>
+  <path d="M56 82 10 73" stroke="#2c1a1e" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M10 73 6 72.2" stroke="#8a5560" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- garpu depan -->
+  <path d="M98 44 112 83" stroke="#e7b4bb" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- bodi belakang -->
+  <path d="M8 58C7 50 12 46 22 45.5H54C60 45.5 62 49 62 54V70L54 74 48.5 73.5A19 19 0 0 0 15.5 73.5C12 70 9 64 8 58Z" fill="#fff4f1"/>
+  <path d="M15.5 73.5A19 19 0 0 1 48.5 73.5L54 74 62 70V66C54 69 50 66 46 62 38 56 24 60 15.5 73.5Z" fill="#f1c9ce" opacity="0"/>
+  <path d="M50 58 62 56v14L54 74 48.5 73.5C52 70 52 64 50 58z" fill="#f1c9ce"/>
+  <path d="M8.4 56c.4-3 2-5 5-6l1.6 6z" fill="#ff5a6e"/>
+  <!-- jok -->
+  <path d="M15 45.6C15 41 21 39 27 39h26c6 0 8 2.4 8 6.6z" fill="#2c1a1e"/>
+  <!-- panel lantai -->
+  <rect x="55" y="72" width="34" height="5.4" rx="2.7" fill="#f1c9ce"/>
+  <rect x="59" y="69.6" width="28" height="3" rx="1.5" fill="#2c1a1e"/>
+  <!-- perisai kaki / kap setang -->
+  <path d="M86 77C91 68 93 57 91 47c-1-6 2-11 9-11 7 0 9 5 8 11-2 10-8 22-13 30z" fill="#fff4f1"/>
+  <path d="M86 77c3-4 5-8 7-12 4 3 9 3 14 0-3 5-6 9-9 12z" fill="#f1c9ce"/>
+  <path d="M104.4 36.6c4 0 6 2.4 5.2 5.4l-7.6 1.2c-.6-3.2-.2-5.4 2.4-6.6z" fill="#ffe08a"/>
+  <!-- spakbor depan -->
+  <path d="M95.5 73.5A19 19 0 0 1 128.5 73.5L125.5 75.5A16 16 0 0 0 98.5 75.5Z" fill="#fff4f1"/>
+  <!-- setang + spion -->
+  <path d="M92 31 100 30" stroke="#2c1a1e" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M96 30 93 21" stroke="#2c1a1e" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse cx="92.4" cy="19.4" rx="3.6" ry="2.2" fill="#2c1a1e"/>
+  <!-- pengendara -->
+  <path d="M49 40 63 22" stroke="#17090c" stroke-width="13" stroke-linecap="round"/>
+  <path d="M52 37 62 25" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+  <path d="M65 22 79 27 94 30" stroke="#17090c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M49 40 70 52 83 69" stroke="#2c1a1e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="80" y="67" width="13" height="5.4" rx="2.7" fill="#17090c"/>
+  <circle cx="69" cy="10" r="8.6" fill="#fff4f1"/>
+  <path d="M71 4.4c6 .4 9.4 4 8.4 8.2L70 13.6z" fill="#42060f"/>
+  <path d="M60.6 12c.8-6 5-9.4 9-9.4" stroke="#e7b4bb" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <!-- roda -->
+  <g class="wheel">
+    <circle cx="32" cy="83" r="15" fill="#17090c"/>
+    <circle cx="32" cy="83" r="12.4" fill="none" stroke="#3a2328" stroke-width="1.1" stroke-dasharray="2 2.8"/>
+    <circle cx="32" cy="83" r="9.2" fill="#fff4f1"/>
+    <path d="M32 83V75.4M32 83l7.2-2.3M32 83l4.5 6.2M32 83l-4.5 6.2M32 83l-7.2-2.3" stroke="#17090c" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="32" cy="83" r="2.4" fill="#c9283d"/>
+  </g>
+  <g class="wheel">
+    <circle cx="112" cy="83" r="15" fill="#17090c"/>
+    <circle cx="112" cy="83" r="12.4" fill="none" stroke="#3a2328" stroke-width="1.1" stroke-dasharray="2 2.8"/>
+    <circle cx="112" cy="83" r="9.2" fill="#fff4f1"/>
+    <path d="M112 83V75.4M112 83l7.2-2.3M112 83l4.5 6.2M112 83l-4.5 6.2M112 83l-7.2-2.3" stroke="#17090c" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="112" cy="83" r="2.4" fill="#c9283d"/>
+  </g>
+</svg>
+          </div>
+          <div class="vehicle car">
+            <svg class="car-svg" viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+  <defs>
+    <clipPath id="sp-car-body"><path id="sp-car-shape" d="M10 94 8 72c0-8 2-14 6-18l12-16c4-6 10-11 20-13l24-4c6-1 14-1 22-1h38c10 0 17 2 23 8l24 24 42 5c11 1 17 6 17 14L236 94Z"/></clipPath>
+    <linearGradient id="sp-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c1226"/><stop offset="1" stop-color="#42060f"/></linearGradient>
+    <linearGradient id="sp-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe29a" stop-opacity=".75"/><stop offset="1" stop-color="#ffe29a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <ellipse cx="122" cy="104" rx="116" ry="4.5" fill="#2a0409" opacity=".35"/>
+  <polygon class="beam" points="232,59 332,42 332,80 232,70" fill="url(#sp-beam)"/>
+  <use href="#sp-car-shape" fill="#fff4f1"/>
+  <g clip-path="url(#sp-car-body)">
+    <rect x="0" y="74" width="240" height="12" fill="#f4d3d7"/>
+    <rect x="0" y="85" width="240" height="12" fill="#2c1a1e"/>
+    <path d="M6 61C80 57 170 57 240 61" stroke="#ecbcc3" stroke-width="1.5" fill="none"/>
+    <circle cx="52" cy="87" r="21.5" fill="#33050c"/>
+    <circle cx="192" cy="87" r="21.5" fill="#33050c"/>
+    <circle cx="52" cy="87" r="23" fill="none" stroke="#2c1a1e" stroke-width="3"/>
+    <circle cx="192" cy="87" r="23" fill="none" stroke="#2c1a1e" stroke-width="3"/>
+  </g>
+  <rect x="68" y="14.5" width="62" height="3" rx="1.5" fill="#ecbcc3"/>
+  <path d="M26 49 36 34c2-3 5-5 9-5l27-1h62c6 0 10 2 14 6l18 15z" fill="url(#sp-glass)"/>
+  <path d="M30 49 46 31h18l-20 18z" fill="#fff" opacity=".1"/>
+  <path d="M112 49 130 29h12l-18 20z" fill="#fff" opacity=".1"/>
+  <rect x="61" y="27" width="5" height="23" fill="#fff4f1"/>
+  <rect x="107" y="27" width="5" height="23" fill="#fff4f1"/>
+  <circle cx="141" cy="40.5" r="5.6" fill="#220208"/>
+  <path d="M130 50c1-5 5-7 11-7s10 2 11 7z" fill="#220208"/>
+  <path d="M63 52v14M109 52v32M168 52v28" stroke="#ecbcc3" stroke-width="1.3" fill="none"/>
+  <rect x="94" y="58" width="9" height="2.6" rx="1.3" fill="#d9a3ab"/>
+  <rect x="152" y="58" width="9" height="2.6" rx="1.3" fill="#d9a3ab"/>
+  <path d="M166 50l10-1.5 2.4 4.2-10.6 2z" fill="#2c1a1e"/>
+  <path d="M8.6 58c1.4-3.6 3.4-6 6.6-7.4l2.2 9.4-8.8 4.4z" fill="#ff5a6e"/><path d="M8.8 68h8l-.4 5H8.6z" fill="#2c1a1e"/>
+  <path d="M222 56.6l14 4.4v5.6l-16.6-3.4z" fill="#ffe08a"/><path d="M222 56.6l14 4.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><circle cx="231" cy="76" r="2.4" fill="#ffe08a"/>
+  <rect x="206" y="66" width="30" height="2.4" rx="1.2" fill="#2c1a1e" opacity=".85"/>
+    <g class="wheel" id="sp-wheel-a">
+    <circle cx="52" cy="87" r="17" fill="#17090c"/>
+    <circle cx="52" cy="87" r="14.2" fill="none" stroke="#3a2328" stroke-width="1.2" stroke-dasharray="2.2 3"/>
+    <circle cx="52" cy="87" r="10.6" fill="#fff4f1"/>
+    <path d="M52 87V78.2M52 87l8.4-2.7M52 87l5.2 7.1M52 87l-5.2 7.1M52 87l-8.4-2.7" stroke="#17090c" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="52" cy="87" r="2.8" fill="#c9283d"/>
+  </g>
+  <g class="wheel" id="sp-wheel-b">
+    <circle cx="192" cy="87" r="17" fill="#17090c"/>
+    <circle cx="192" cy="87" r="14.2" fill="none" stroke="#3a2328" stroke-width="1.2" stroke-dasharray="2.2 3"/>
+    <circle cx="192" cy="87" r="10.6" fill="#fff4f1"/>
+    <path d="M192 87V78.2M192 87l8.4-2.7M192 87l5.2 7.1M192 87l-5.2 7.1M192 87l-8.4-2.7" stroke="#17090c" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="192" cy="87" r="2.8" fill="#c9283d"/>
+  </g>
+</svg>
+          </div>
+        </div>
       </div>
       <h1>Amarpal Rent</h1>
       <p>Sewa motor dan mobil harian</p>
