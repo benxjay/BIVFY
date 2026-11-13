@@ -1,0 +1,230 @@
+{%- macro icon(name, size=20) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icons[name]|safe }}</svg>
+{%- endmacro -%}
+{%- macro logo(inverse=False) -%}
+<div class="logo-mark{{ ' inverse' if inverse }}" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 23 14.2 7h3.6L26 23h-5l-1.5-3.2h-7L11 23H6Zm8.3-7h3.4L16 12.2 14.3 16Z"/></svg></div>
+{%- endmacro -%}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amarpal Rent</title>
+  <meta name="description" content="Sewa motor dan mobil harian dengan mudah, telusuri kendaraan, bandingkan harga, pesan secara online, dan pantau pesanan dalam satu tempat.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <script>
+    /* Terapkan tema tersimpan sebelum render supaya tidak berkedip. */
+    try { if (localStorage.getItem("amarpal_theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="splash" id="splash">
+    <button class="splash-skip" type="button" data-action="skip-splash">Lewati</button>
+    <div class="splash-content">
+      {{ logo(True) }}
+      <div class="scooter-animation">
+        {{ icon('bike', 84) }}
+        <div class="road-line"></div>
+      </div>
+      <h1>Amarpal Rent</h1>
+      <p>Sewa motor dan mobil harian</p>
+      <div class="progress"><span></span></div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="brand">{{ logo() }}<span>Amarpal Rent</span></a>
+      <div class="header-search">
+        {{ icon('search', 18) }}
+        <input id="search" placeholder="Cari motor atau mobil" autocomplete="off">
+        <button type="button" id="search-clear" data-action="clear-search" hidden>{{ icon('x', 16) }}</button>
+      </div>
+      <nav>
+        <a href="#kendaraan">Kendaraan</a>
+        <a href="#ulasan">Ulasan</a>
+        <a href="#cara-pesan">Cara pesan</a>
+        <a href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">Bantuan</a>
+      </nav>
+      <button class="orders-button" type="button" data-action="open-orders">Pesanan saya<b id="orders-count" hidden></b></button>
+      <button class="theme-toggle" type="button" id="theme-toggle" data-action="toggle-theme" aria-label="Ganti tema"></button>
+      <button class="menu-toggle" type="button" id="menu-toggle" data-action="toggle-menu" aria-label="Buka menu" aria-expanded="false"></button>
+    </div>
+  </header>
+
+  <div id="menu-wrap" hidden>
+    <div class="menu-backdrop" data-action="close-menu"></div>
+    <nav class="mobile-menu" aria-label="Menu utama">
+      <a href="#kendaraan" data-action="close-menu">Kendaraan</a>
+      <a href="#ulasan" data-action="close-menu">Ulasan</a>
+      <a href="#cara-pesan" data-action="close-menu">Cara pesan</a>
+      <button type="button" data-action="menu-terms">Syarat &amp; Ketentuan Sewa</button>
+      <a href="https://wa.me/6281234567890" target="_blank" rel="noreferrer" data-action="close-menu">Bantuan</a>
+    </nav>
+  </div>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <span class="hero-kicker">Rental harian terpercaya</span>
+        <h1>Sewa motor dan mobil harian, tanpa ribet.</h1>
+        <p>Pilih kendaraan, tentukan tanggal, dan mulai perjalanan Anda. Proses cepat dengan harga transparan.</p>
+        <div class="hero-proof">
+          <span>{{ icon('check', 16) }}Unit terawat</span>
+          <span>{{ icon('check', 16) }}Tanpa biaya tersembunyi</span>
+        </div>
+      </div>
+      <div class="hero-panel">
+        <span class="panel-label">Mulai pencarian</span>
+        <h2>Mau sewa apa?</h2>
+        <div class="segments">
+          {% for t in ['Semua', 'Motor', 'Mobil'] %}
+          <button type="button" data-set-type="{{ t }}">{{ t }}</button>
+          {% endfor %}
+        </div>
+        <button class="hero-button" type="button" data-action="go-catalog"><span id="hero-label">Lihat 0 kendaraan</span>{{ icon('arrow') }}</button>
+      </div>
+    </section>
+
+    <div class="mobile-tools">
+      <button type="button" data-action="open-filter">{{ icon('filter', 18) }}Filter</button>
+      <span id="mobile-count">0 unit</span>
+      <select data-sort aria-label="Urutkan">
+        <option>Rekomendasi</option>
+        <option>Harga terendah</option>
+        <option>Harga tertinggi</option>
+      </select>
+    </div>
+
+    <section class="catalog wrap" id="kendaraan">
+      <div class="filter-backdrop" id="filter-backdrop" data-action="close-filter" hidden></div>
+      <aside class="filters" id="filters">
+        <div class="filter-mobile-head">
+          <h2>Filter kendaraan</h2>
+          <button type="button" data-action="close-filter">{{ icon('x') }}</button>
+        </div>
+        <h2>Filter kendaraan</h2>
+        <div class="filter-group">
+          <h3>Jenis kendaraan</h3>
+          {% for t in ['Semua', 'Motor', 'Mobil'] %}
+          <label>
+            <input type="radio" name="type" value="{{ t }}" data-set-type="{{ t }}">
+            <span>{{ t }}</span>
+            <small data-count="{{ t }}">0</small>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="filter-group">
+          <h3>Harga per hari</h3>
+          {% for p in ['Semua harga', '< Rp100 ribu', 'Rp100–300 ribu', '> Rp300 ribu'] %}
+          <label>
+            <input type="radio" name="price" value="{{ p }}" data-set-price="{{ p }}">
+            <span>{{ p }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <button class="reset-button" type="button" data-action="reset-filters">Atur ulang filter</button>
+        <button class="apply-filter primary-btn" type="button" data-action="close-filter"><span data-filtered-label>Tampilkan 0 unit</span></button>
+      </aside>
+
+      <div class="catalog-content">
+        <div class="active-row"><div class="chips" id="chips"></div></div>
+        <div class="catalog-heading">
+          <div>
+            <span>Koleksi kami</span>
+            <h2 id="catalog-title">Semua kendaraan</h2>
+            <p id="catalog-sub">Memuat daftar kendaraan…</p>
+          </div>
+          <label>
+            Urutkan
+            <select data-sort>
+              <option>Rekomendasi</option>
+              <option>Harga terendah</option>
+              <option>Harga tertinggi</option>
+            </select>
+          </label>
+        </div>
+        <div id="vehicles"></div>
+      </div>
+    </section>
+
+    <section class="reviews wrap" id="ulasan">
+      <div class="section-heading">
+        <div>
+          <span>Ulasan pelanggan</span>
+          <h2>Dipercaya untuk setiap perjalanan.</h2>
+        </div>
+        <div class="heading-side">
+          <p>Pengalaman nyata dari pelanggan yang telah menggunakan Amarpal Rent.</p>
+          <button class="outline-btn" type="button" data-action="open-review">Tulis ulasan</button>
+        </div>
+      </div>
+      <div id="reviews"></div>
+    </section>
+
+    <section class="how wrap" id="cara-pesan">
+      <div class="section-heading">
+        <div>
+          <span>Cara pesan</span>
+          <h2>Tiga langkah, langsung jalan.</h2>
+        </div>
+      </div>
+      <div class="steps">
+        {% for no, title, text in [
+          ('01', 'Pilih kendaraan', 'Cari motor atau mobil yang sesuai dengan kebutuhan dan anggaran Anda.'),
+          ('02', 'Cek spesifikasi', 'Lihat detail unit, kapasitas, transmisi, dan harga sewa per hari.'),
+          ('03', 'Isi data dan bayar', 'Tentukan tanggal, lengkapi data, lalu konfirmasi pembayaran dengan aman.'),
+        ] %}
+        <article>
+          <span>{{ no }}</span>
+          <div><h3>{{ title }}</h3><p>{{ text }}</p></div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="brand">{{ logo() }}<span>Amarpal Rent</span></div>
+      <p>© 2026 Amarpal Rent</p>
+      <div class="footer-links">
+        <button type="button" class="link-btn" data-action="open-terms">Syarat &amp; Ketentuan Sewa</button>
+        <a href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">Hubungi Customer Support {{ icon('arrow', 16) }}</a>
+      </div>
+    </div>
+  </footer>
+
+  <a class="support-float" href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">{{ icon('chat') }}Customer Support</a>
+
+  <nav class="bottom-nav">
+    <a href="#" data-nav-type="Semua">{{ icon('home') }}<span>Beranda</span></a>
+    <button type="button" data-nav-type="Motor">{{ icon('bike') }}<span>Motor</span></button>
+    <button type="button" data-nav-type="Mobil">{{ icon('car') }}<span>Mobil</span></button>
+    <a href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">{{ icon('chat') }}<span>Bantuan</span></a>
+  </nav>
+
+  <!-- Modal (detail, checkout, ulasan, syarat) dibuat oleh app.js di sini -->
+  <div id="layer"></div>
+
+  <div class="drawer-backdrop" id="orders-backdrop" data-action="close-orders" hidden></div>
+  <aside class="orders-drawer" id="orders-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div><span>Akun Anda</span><h2>Pesanan saya</h2></div>
+      <button type="button" data-action="close-orders">{{ icon('x') }}</button>
+    </div>
+    <div class="drawer-body" id="orders-body"></div>
+  </aside>
+</div>
+
+<script>
+  window.ICONS = {{ icons|tojson }};
+  window.TERMS = {{ terms|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

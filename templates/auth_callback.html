@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memproses login… · Amarpal Rent</title>
+  <script>
+    try {
+      var t = localStorage.getItem("amarpal_theme");
+      if (t === "dark") document.documentElement.classList.add("dark");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body class="auth-body">
+  <main class="auth-center">
+    <section class="auth-wait" aria-live="polite">
+      <div class="auth-spinner" aria-hidden="true"></div>
+      <h1>Memproses login…</h1>
+      <p class="auth-sub">Sebentar ya, kami sedang memverifikasi akun Google kamu.</p>
+    </section>
+  </main>
+  <noscript><p style="text-align:center">Aktifkan JavaScript untuk menyelesaikan login.</p></noscript>
+  <script>
+    (async () => {
+      const hash = new URLSearchParams(location.hash.slice(1));
+      const query = new URLSearchParams(location.search);
+      const token = hash.get("access_token");
+      const reason = hash.get("error_description") || query.get("error_description");
+      // Hapus token dari address bar & riwayat browser secepatnya
+      history.replaceState(null, "", location.pathname);
+
+      const fail = (msg) => location.replace("/login?error=" + encodeURIComponent(msg));
+      if (!token) return fail(reason ? reason.replace(/\+/g, " ") : "Login dibatalkan. Silakan coba lagi.");
+      try {
+        const res = await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ access_token: token }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return fail(data.error || "Login gagal. Silakan coba lagi.");
+        location.replace(data.next || "/");
+      } catch (e) {
+        fail("Tidak bisa terhubung ke server. Silakan coba lagi.");
+      }
+    })();
+  </script>
+</body>
+</html>
