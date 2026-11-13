@@ -841,16 +841,16 @@
               <div class="section-number">3</div>
               <div class="section-content">
                 <h3>Verifikasi wajah</h3>
-                <p>Ambil foto selfie dengan wajah terlihat jelas. Foto hanya dipakai untuk verifikasi dan dihapus setelah sewa selesai.</p>
+                <p>Cukup foto wajah untuk verifikasi, tanpa perlu foto KTP. Foto dihapus setelah sewa selesai.</p>
                 <input type="file" accept="image/*" capture="user" data-selfie-file hidden>
                 <input type="hidden" name="selfie" value="">
                 <button type="button" class="verify-box" data-selfie-btn>
                   <span class="camera-placeholder" data-selfie-ph></span>
                   <img class="selfie-thumb" data-selfie-preview alt="" hidden>
-                  <span><strong data-selfie-title>Ambil foto selfie</strong><small data-selfie-sub>Tanpa masker atau kacamata hitam</small></span>
+                  <span><strong data-selfie-title>Ambil foto wajah</strong><small data-selfie-sub>Tanpa masker atau kacamata hitam</small></span>
                   ${icon("arrow")}
                 </button>
-                <em data-err="selfie" hidden>Foto selfie wajib diambil</em>
+                <em data-err="selfie" hidden>Foto wajah wajib diambil</em>
                 <small class="selfie-msg" data-selfie-msg hidden></small>
               </div>
             </section>
@@ -968,7 +968,7 @@
         selfieThumb.src = thumbUrl;
         selfieThumb.hidden = false;
         selfiePh.hidden = true;
-        selfieTitle.textContent = "Foto selfie siap";
+        selfieTitle.textContent = "Foto wajah siap";
         selfieSub.textContent = "Ketuk untuk ambil ulang";
       } catch (err) {
         selfieSub.textContent = "Tanpa masker atau kacamata hitam";
