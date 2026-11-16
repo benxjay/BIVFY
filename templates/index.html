@@ -303,13 +303,43 @@
     </section>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <div class="wrap">
-      <div class="brand">{{ logo() }}<span>BIFVY Rent</span></div>
-      <p>© 2026 BIFVY Rent</p>
-      <div class="footer-links">
-        <button type="button" class="link-btn" data-action="open-terms">Syarat &amp; Ketentuan Sewa</button>
-        <a href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">Hubungi Customer Support {{ icon('arrow', 16) }}</a>
+      <div class="footer-grid">
+        <div class="footer-about">
+          <div class="brand">{{ logo() }}<span>BIFVY Rent</span></div>
+          <p>Sewa motor dan mobil harian dengan harga transparan. Pilih unit, tentukan tanggal, lalu pesan langsung dari satu tempat.</p>
+          <span class="footer-status"><i aria-hidden="true"></i><b id="footer-status">Unit siap disewa</b></span>
+        </div>
+
+        <nav class="footer-col" aria-label="Kendaraan">
+          <h3>Kendaraan</h3>
+          <button type="button" data-nav-type="Semua">Semua kendaraan</button>
+          <button type="button" data-nav-type="Motor">Motor</button>
+          <button type="button" data-nav-type="Mobil">Mobil</button>
+        </nav>
+
+        <nav class="footer-col" aria-label="Layanan">
+          <h3>Layanan</h3>
+          <a href="#cara-pesan">Cara pesan</a>
+          <a href="#ulasan">Ulasan pelanggan</a>
+          <button type="button" data-action="open-orders">Pesanan saya</button>
+          <button type="button" data-action="open-terms">Syarat &amp; Ketentuan</button>
+        </nav>
+
+        <div class="footer-col footer-help">
+          <h3>Butuh bantuan?</h3>
+          <p>Tanya ketersediaan unit atau kendala pemesanan, tim kami siap membantu lewat WhatsApp.</p>
+          <a class="footer-cta" href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">{{ icon('chat', 18) }}Chat WhatsApp</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 BIFVY Rent. Hak cipta dilindungi.</p>
+        <div class="footer-links">
+          <button type="button" class="link-btn" data-action="open-terms">Syarat &amp; Ketentuan Sewa</button>
+          <a href="https://wa.me/6281234567890" target="_blank" rel="noreferrer">Customer Support</a>
+        </div>
       </div>
     </div>
   </footer>

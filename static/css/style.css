@@ -2810,3 +2810,436 @@ footer a {
   .account-button span { display: none; }
   .account-button .avatar { width: 28px; height: 28px; }
 }
+
+/* ---- Footer lengkap (gaya multi-kolom) ---- */
+.site-footer {
+  padding: 56px 0 28px;
+}
+.site-footer .wrap {
+  display: block;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1.3fr;
+  gap: 48px;
+}
+.footer-about p {
+  max-width: 380px;
+  margin: 18px 0 22px;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #16a34a;
+}
+.dark .footer-status {
+  color: #34d399;
+}
+.footer-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 18%, transparent);
+}
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.footer-col h3 {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.site-footer .footer-col a:not(.footer-cta),
+.footer-col button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.site-footer .footer-col a:not(.footer-cta):hover,
+.footer-col button:hover {
+  color: var(--accent);
+}
+.footer-help p {
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.site-footer .footer-cta {
+  margin-top: 6px;
+  padding: 13px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.2s;
+}
+.site-footer .footer-cta:hover {
+  background: var(--red-dark);
+}
+.footer-bottom {
+  margin-top: 44px;
+  padding-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+}
+.footer-bottom p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.site-footer .footer-bottom a,
+.site-footer .footer-bottom .link-btn {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.site-footer .footer-bottom a:hover,
+.site-footer .footer-bottom .link-btn:hover {
+  color: var(--accent);
+}
+@media (max-width: 960px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px 28px;
+  }
+  .footer-about,
+  .footer-help {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .site-footer {
+    padding: 40px 0 24px;
+  }
+  .site-footer .footer-col a:not(.footer-cta),
+  .footer-col button {
+    min-height: 36px;
+    align-items: center;
+  }
+  .site-footer .footer-cta {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+  }
+  .footer-bottom {
+    margin-top: 32px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .footer-bottom p {
+    order: 2;
+  }
+  .site-footer .footer-bottom .footer-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+  .site-footer .footer-bottom .link-btn,
+  .site-footer .footer-bottom a {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* ---- Kartu durasi sewa (slider) ---- */
+.duration-card {
+  margin-top: 18px;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg);
+}
+.duration-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.duration-head h4 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.duration-stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+.duration-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  transition: 0.2s;
+}
+.duration-stepper button:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+.duration-stepper output {
+  min-width: 44px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+}
+.duration-range {
+  --p: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+  border-radius: 999px;
+  outline-offset: 8px;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--red) var(--p), color-mix(in srgb, var(--muted) 28%, transparent) var(--p));
+}
+.duration-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 25%, transparent), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.duration-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 25%, transparent), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.duration-range::-moz-range-track {
+  background: transparent;
+}
+.duration-ticks {
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .duration-card {
+    padding: 16px;
+  }
+  .duration-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .duration-stepper {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .duration-stepper button {
+    width: 52px;
+    height: 48px;
+  }
+  .duration-ticks {
+    font-size: 10px;
+  }
+}
+
+/* ---- Kalender pilih tanggal ---- */
+.date-field {
+  position: relative;
+}
+.date-field > label {
+  display: block;
+}
+.date-trigger {
+  margin-top: 8px;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  transition: 0.2s;
+}
+.date-trigger:hover,
+.date-trigger[aria-expanded="true"] {
+  border-color: var(--red);
+}
+.date-trigger svg {
+  flex: none;
+  color: var(--muted);
+}
+.date-trigger span {
+  flex: 1;
+}
+.date-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.datepicker {
+  position: absolute;
+  z-index: 30;
+  top: 78px;
+  left: 0;
+  width: min(330px, 100%);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.dp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.dp-head strong {
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: capitalize;
+  color: var(--text);
+}
+.dp-head button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+}
+.dp-head button.next svg {
+  transform: rotate(180deg);
+}
+.dp-head button:hover:not(:disabled) {
+  border-color: var(--red);
+  color: var(--red);
+}
+.dp-head button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.dp-week,
+.dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.dp-week span {
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.dp-grid button {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+.dp-grid button:hover:not(:disabled):not(.sel) {
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red);
+}
+.dp-grid button.today:not(.sel) {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+.dp-grid button.sel {
+  background: var(--red);
+  color: #fff;
+}
+.dp-grid button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .date-trigger {
+    height: 52px;
+  }
+  .dp-grid button {
+    font-size: 14px;
+  }
+}
+
+.section-content input.duration-range:not([type="radio"]) {
+  --p: 0%;
+  width: 100%;
+  height: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--red) var(--p), color-mix(in srgb, var(--muted) 28%, transparent) var(--p));
+  box-shadow: none;
+}
+.section-content input.duration-range:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 8px;
+}
+@media (max-width: 760px) {
+  .site-footer .footer-col p,
+  .site-footer .footer-about p {
+    order: 0;
+  }
+}
+@media (min-width: 761px) {
+  .site-footer {
+    padding-bottom: 92px; /* ruang untuk tombol Customer Support melayang */
+  }
+}

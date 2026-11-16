@@ -110,6 +110,7 @@ ORDER_STATUSES = ("menunggu", "siap", "selesai", "dibatalkan")
 PAYMENT_METHODS = ("Transfer bank", "QRIS", "Bayar di lokasi")
 SERVICE_FEE = 15000  # harus sama dengan SERVICE_FEE di app.js (server yang menentukan total)
 MAX_DAYS = 30
+MAX_ADVANCE_DAYS = 60  # tanggal mulai sewa maksimal sekian hari dari hari ini (sama dengan app.js)
 MAX_OPEN_ORDERS = 5  # batas pesanan "menunggu" per akun (cegah spam)
 WIB = timezone(timedelta(hours=7))  # Indonesia (Jawa) tidak memakai DST
 PHONE_RE = re.compile(r"\+?[0-9][0-9\s\-]{7,18}")
@@ -380,6 +381,14 @@ def parse_order(data: dict) -> dict:
     days = data.get("days")
     if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= MAX_DAYS:
         raise ValidationError(f"Lama sewa harus 1 sampai {MAX_DAYS} hari.")
+    today = today_wib()
+    start_raw = data.get("start_date") or today.isoformat()
+    try:
+        start = date.fromisoformat(str(start_raw))
+    except ValueError:
+        raise ValidationError("Tanggal mulai tidak valid.")
+    if not today <= start <= today + timedelta(days=MAX_ADVANCE_DAYS):
+        raise ValidationError(f"Tanggal mulai harus antara hari ini dan {MAX_ADVANCE_DAYS} hari ke depan.")
     payment = data.get("payment_method")
     if payment not in PAYMENT_METHODS:
         raise ValidationError("Metode pembayaran tidak valid.")
@@ -395,6 +404,7 @@ def parse_order(data: dict) -> dict:
     return {
         "vehicle_id": vehicle_id,
         "days": days,
+        "start": start,
         "payment_method": payment,
         "renter_name": name,
         "renter_phone": phone,
@@ -628,7 +638,7 @@ def create_app() -> Flask:
         if not veh["is_available"]:
             return error("Kendaraan ini sedang tidak tersedia.", 409)
 
-        start = today_wib()
+        start = data["start"]
         row = {
             "customer_id": uid,
             "vehicle_id": veh["id"],

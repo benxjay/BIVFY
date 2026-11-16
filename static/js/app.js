@@ -16,6 +16,17 @@
 
   const SERVICE_FEE = 15000;
   const MAX_DAYS = 30;
+  const MAX_ADVANCE_DAYS = 60; // harus sama dengan MAX_ADVANCE_DAYS di app.py
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const toIso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const parseIso = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  // "Hari ini" mengikuti WIB, sama seperti server, supaya tanggal yang dipilih tidak ditolak.
+  const todayWib = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const longDate = (date) =>
+    date.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   // Tanggal hari ini (zona waktu perangkat) dalam format YYYY-MM-DD
   const todayIso = () => {
     const d = new Date();
@@ -269,6 +280,11 @@
     $("#mobile-count").textContent = `${list.length} unit`;
     $$("[data-filtered-label]").forEach((el) => (el.textContent = `Tampilkan ${list.length} unit`));
     $("#search-clear").hidden = !state.search;
+    const footerStatus = $("#footer-status");
+    if (footerStatus) {
+      const ready = state.vehicles.filter((v) => v.available).length;
+      footerStatus.textContent = state.vehicles.length ? `${ready} unit siap disewa` : "Unit siap disewa";
+    }
 
     // chip filter aktif
     const chip = (action, label) =>
@@ -810,17 +826,37 @@
               <div class="section-number">1</div>
               <div class="section-content">
                 <h3>Detail penyewaan</h3>
-                <p>Sewa dimulai hari ini. Tentukan lama sewa (maksimal ${MAX_DAYS} hari).</p>
-                <div class="date-grid">
-                  <label>Mulai<div class="input-icon">${icon("calendar", 18)}<input type="date" name="start" value="${todayIso()}" readonly></div></label>
-                  <div class="days-field">
-                    <label for="rental-days">Lama sewa (hari)</label>
-                    <div class="stepper">
+                <p>Pilih tanggal mulai dan lama sewa (maksimal ${MAX_DAYS} hari).</p>
+                <div class="date-field">
+                  <label id="start-label">Tanggal mulai</label>
+                  <button type="button" class="date-trigger" data-date-trigger aria-haspopup="dialog" aria-expanded="false" aria-labelledby="start-label">
+                    ${icon("calendar", 18)}<span data-date-text></span>${icon("chevron", 18)}
+                  </button>
+                  <input type="hidden" name="start" value="${todayWib()}">
+                  <input type="hidden" name="days" value="1">
+                  <div class="datepicker" data-datepicker role="dialog" aria-label="Pilih tanggal mulai" hidden>
+                    <div class="dp-head">
+                      <button type="button" data-dp-nav="-1" aria-label="Bulan sebelumnya">${icon("back", 18)}</button>
+                      <strong data-dp-title></strong>
+                      <button type="button" data-dp-nav="1" aria-label="Bulan berikutnya" class="next">${icon("back", 18)}</button>
+                    </div>
+                    <div class="dp-week" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+                    <div class="dp-grid" data-dp-grid></div>
+                  </div>
+                  <small class="date-hint" data-date-hint></small>
+                </div>
+                <div class="duration-card">
+                  <div class="duration-head">
+                    <h4 id="duration-title">Lama sewa</h4>
+                    <div class="duration-stepper">
                       <button type="button" data-step="-1" aria-label="Kurangi hari">−</button>
-                      <input id="rental-days" name="days" type="text" inputmode="numeric" maxlength="2" value="1" autocomplete="off">
+                      <output data-days-label aria-live="polite">1H</output>
                       <button type="button" data-step="1" aria-label="Tambah hari">+</button>
                     </div>
-                    <small class="days-hint">Maksimal ${MAX_DAYS} hari</small>
+                  </div>
+                  <input class="duration-range" type="range" min="1" max="${MAX_DAYS}" step="1" value="1" data-days-range aria-labelledby="duration-title">
+                  <div class="duration-ticks" aria-hidden="true">
+                    <span>1H</span><span>10H</span><span>20H</span><span>${MAX_DAYS}H</span>
                   </div>
                 </div>
               </div>
@@ -908,8 +944,81 @@
         em.hidden = !(submitted && !form.elements[em.dataset.err].value.trim());
       });
 
-    // ---- lama sewa: ketik atau tombol + / − (1–30 hari) ----
-    const daysInput = form.elements.days;
+    // ---- tanggal mulai: kalender pilih tanggal ----
+    const startInput = form.elements.start;
+    const dpTrigger = $("[data-date-trigger]", m.el);
+    const dp = $("[data-datepicker]", m.el);
+    const dpGrid = $("[data-dp-grid]", m.el);
+    const minDate = parseIso(todayWib());
+    const maxDate = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate() + MAX_ADVANCE_DAYS);
+    let view = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+
+    const updateDateText = () => {
+      const start = parseIso(startInput.value);
+      $("[data-date-text]", m.el).textContent = longDate(start);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + days);
+      $("[data-date-hint]", m.el).textContent = `Kembali: ${longDate(end)}`;
+    };
+    const renderDatepicker = () => {
+      $("[data-dp-title]", m.el).textContent = view.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+      const first = new Date(view.getFullYear(), view.getMonth(), 1);
+      const offset = (first.getDay() + 6) % 7; // minggu dimulai Senin
+      const total = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      const todayStr = toIso(minDate);
+      let html = "";
+      for (let i = 0; i < offset; i++) html += "<span></span>";
+      for (let d = 1; d <= total; d++) {
+        const cur = new Date(view.getFullYear(), view.getMonth(), d);
+        const iso = toIso(cur);
+        const off = cur < minDate || cur > maxDate;
+        const cls = [iso === startInput.value ? "sel" : "", iso === todayStr ? "today" : ""].join(" ").trim();
+        html += `<button type="button" data-dp-day="${iso}" class="${cls}" ${off ? "disabled" : ""} ${iso === startInput.value ? 'aria-pressed="true"' : ""}>${d}</button>`;
+      }
+      dpGrid.innerHTML = html;
+      const prev = $('[data-dp-nav="-1"]', m.el);
+      const next = $('[data-dp-nav="1"]', m.el);
+      prev.disabled = view <= new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+      next.disabled = view >= new Date(maxDate.getFullYear(), maxDate.getMonth(), 1);
+    };
+    const setDatepicker = (open) => {
+      dp.hidden = !open;
+      dpTrigger.setAttribute("aria-expanded", String(open));
+      if (open) {
+        const s = parseIso(startInput.value);
+        view = new Date(s.getFullYear(), s.getMonth(), 1);
+        renderDatepicker();
+      }
+    };
+    dpTrigger.addEventListener("click", () => setDatepicker(dp.hidden));
+    dp.addEventListener("click", (e) => {
+      const nav = e.target.closest("[data-dp-nav]");
+      if (nav) {
+        view = new Date(view.getFullYear(), view.getMonth() + Number(nav.dataset.dpNav), 1);
+        renderDatepicker();
+        return;
+      }
+      const day = e.target.closest("[data-dp-day]");
+      if (day && !day.disabled) {
+        startInput.value = day.dataset.dpDay;
+        updateDateText();
+        setDatepicker(false);
+        dpTrigger.focus();
+      }
+    });
+    m.el.addEventListener("click", (e) => {
+      if (!dp.hidden && !e.target.closest(".date-field")) setDatepicker(false);
+    });
+    m.el.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !dp.hidden) {
+        e.stopPropagation();
+        setDatepicker(false);
+        dpTrigger.focus();
+      }
+    });
+
+    // ---- lama sewa: slider atau tombol + / − (1–30 hari) ----
+    const daysInput = form.elements.days; // input tersembunyi, dibaca saat kirim pesanan
+    const range = $("[data-days-range]", m.el);
     let days = 1;
     const updateTotal = () => {
       $("[data-price-line]", m.el).textContent = `${formatPrice(v.price)} × ${days} hari`;
@@ -918,21 +1027,17 @@
     const setDays = (n) => {
       days = Math.min(MAX_DAYS, Math.max(1, Math.round(n) || 1));
       daysInput.value = String(days);
+      range.value = String(days);
+      range.style.setProperty("--p", `${((days - 1) / (MAX_DAYS - 1)) * 100}%`);
+      $("[data-days-label]", m.el).textContent = `${days}H`;
       updateTotal();
+      updateDateText();
     };
-    daysInput.addEventListener("input", () => {
-      const digits = daysInput.value.replace(/\D/g, "").slice(0, 2);
-      if (digits === "") {
-        daysInput.value = ""; // boleh kosong sementara saat mengetik
-        return;
-      }
-      setDays(Number(digits));
-    });
-    daysInput.addEventListener("blur", () => setDays(Number(daysInput.value)));
-    daysInput.addEventListener("focus", () => daysInput.select());
+    range.addEventListener("input", () => setDays(Number(range.value)));
     $$("[data-step]", m.el).forEach((b) =>
       b.addEventListener("click", () => setDays(days + Number(b.dataset.step))),
     );
+    setDays(1);
 
     // ---- verifikasi wajah: ambil selfie -> kompres -> unggah ke server ----
     const selfieFile = $("[data-selfie-file]", m.el);
@@ -1024,6 +1129,7 @@
           method: "POST",
           body: JSON.stringify({
             vehicle_id: v.id,
+            start_date: startInput.value,
             days,
             payment_method: f.payment.value,
             renter_name: f.name.value.trim(),
