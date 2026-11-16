@@ -513,6 +513,13 @@ def create_app() -> Flask:
                 return send_from_directory(static_root / sub, name)
         abort(404)
 
+    @app.get("/favicon.ico")
+    def favicon_ico():
+        """Beberapa browser selalu meminta /favicon.ico; layani gambar favicon.png untuk itu."""
+        if (static_root / "favicon.png").is_file():
+            return send_from_directory(static_root, "favicon.png", mimetype="image/png")
+        abort(404)
+
     # ---- Halaman ---------------------------------------------------------- #
 
     @app.get("/")
