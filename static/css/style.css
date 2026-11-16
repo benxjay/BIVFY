@@ -3243,3 +3243,12 @@ footer a {
     padding-bottom: 92px; /* ruang untuk tombol Customer Support melayang */
   }
 }
+
+/* Logo situs memakai gambar favicon (static/favicon.png) */
+.logo-mark.logo-img {
+  display: block;
+  padding: 0;
+  background: none;
+  object-fit: cover;
+  border-radius: 10px;
+}
