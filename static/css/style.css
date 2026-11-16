@@ -3251,4 +3251,6 @@ footer a {
   background: none;
   object-fit: cover;
   border-radius: 10px;
+  /* outline supaya logo tetap kelihatan di tema terang maupun gelap */
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 45%, transparent);
 }
