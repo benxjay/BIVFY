@@ -7,6 +7,7 @@ Pengaturan Supabase ada di file .env (lihat .env.example dan README.md).
 from __future__ import annotations
 
 import hmac
+import io
 import logging
 import os
 import re
@@ -54,6 +55,7 @@ IMAGE_TYPES = {
     "gif": "image/gif",
 }
 
+MAX_IMAGE_SIDE = 1200  # foto kendaraan diperkecil ke sisi terpanjang segini (px) sebelum disimpan
 MAX_SELFIE_BYTES = 2 * 1024 * 1024  # browser sudah mengompres ke ~150 KB; ini hanya batas pengaman
 # Foto selfie dihapus dari Storage saat pesanan berstatus ini (hemat kuota & data pribadi tidak menumpuk).
 PURGE_SELFIE_ON = ("selesai", "dibatalkan")
@@ -279,6 +281,36 @@ def sniff_image(data: bytes) -> str | None:
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "webp"
     return None
+
+
+def shrink_image(data: bytes, ext: str) -> tuple[bytes, str, str]:
+    """Perkecil foto kendaraan sebelum masuk Storage: sisi terpanjang 1200 px, WEBP kualitas 80.
+    Foto 3-5 MB biasanya jadi 50-150 KB. Inilah penghemat egress terbesar: tiap pengunjung
+    mengunduh gambar ini. GIF dilewati; bila Pillow belum terpasang / gagal, file asli dipakai.
+    Mengembalikan (isi, ekstensi, content_type)."""
+    original = (data, ext, IMAGE_TYPES[ext])
+    if ext == "gif":
+        return original
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        log.warning("Pillow belum terpasang (pip install Pillow): gambar diunggah tanpa dikompres.")
+        return original
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+        img = ImageOps.exif_transpose(img)  # hormati rotasi dari kamera HP
+        img.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
+        img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+        out = io.BytesIO()
+        img.save(out, "WEBP", quality=80, method=4)
+        small = out.getvalue()
+        if len(small) >= len(data) and ext == "webp":
+            return original  # sudah lebih kecil dari hasil kompres
+        return small, "webp", "image/webp"
+    except Exception:
+        log.warning("Gagal mengompres gambar, pakai file asli", exc_info=True)
+        return original
 
 
 def purge_selfie(order_id: str) -> None:
@@ -762,8 +794,9 @@ def create_app() -> Flask:
         ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
         if ext not in IMAGE_TYPES:
             return error("Format gambar harus PNG, JPG, WEBP, atau GIF.", 400)
+        data, ext, ctype = shrink_image(file.read(), ext)
         path = f"{secrets.token_hex(12)}.{ext}"
-        url = get_client().upload(STORAGE_BUCKET, path, file.read(), IMAGE_TYPES[ext])
+        url = get_client().upload(STORAGE_BUCKET, path, data, ctype)
         return jsonify({"url": url}), 201
 
     # ---- Ulasan ----------------------------------------------------------- #
