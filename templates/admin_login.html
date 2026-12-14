@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Login Admin — Rental Motor & Mobil</title>
+  <link rel="stylesheet" href="/static/admin.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(120% 100% at 0% 0%, #b50f27 0%, #4a0714 55%, #17090c 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      padding: 32px 28px;
+      border-radius: 24px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .login-card h1 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .login-card p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-bottom: 22px;
+    }
+    .login-form {
+      display: grid;
+      gap: 14px;
+    }
+    .login-form label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    .login-form input {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 6px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      outline: 0;
+    }
+    .login-form input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(208, 16, 43, 0.14);
+    }
+    .login-err {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(208, 16, 43, 0.12);
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="login-brand">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11h.5A1.5 1.5 0 0 1 21 12.5V17a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11zm2.1 0h9.8l-1-3H8.1zM7 15.5a1 1 0 1 0 0 .01zm10 0a1 1 0 1 0 0 .01z"/></svg>
+      </span>
+      <span>Rental<b style="color:var(--red)">Admin</b></span>
+    </div>
+    <h1>Masuk Panel Admin</h1>
+    <p>Masukkan email dan password administrator untuk mengelola armada dan transaksi.</p>
+
+    <form class="login-form" id="loginForm">
+      <div class="login-err" id="errBox" hidden></div>
+      <label>Email
+        <input type="text" name="username" required autocomplete="username" placeholder="email admin" />
+      </label>
+      <label>Password
+        <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" />
+      </label>
+      <button class="primary-btn" type="submit" style="width:100%; margin-top:6px;">Masuk →</button>
+    </form>
+  </div>
+
+  <script>
+    try {
+      if (localStorage.getItem("rental_admin_theme") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    } catch (e) {}
+
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const errBox = document.getElementById("errBox");
+      errBox.hidden = true;
+      const fd = new FormData(e.target);
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: fd.get("username").trim(),
+            password: fd.get("password")
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          window.location.href = "/admin";
+        } else {
+          errBox.textContent = data.message || "Username atau password salah.";
+          errBox.hidden = false;
+        }
+      } catch (err) {
+        errBox.textContent = "Tidak dapat terhubung ke server.";
+        errBox.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>

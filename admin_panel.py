@@ -1,0 +1,166 @@
+"""Panel admin (/admin) yang membaca & menulis ke Supabase yang sama dengan web customer."""
+import hmac, json, re, time
+from datetime import date, timedelta
+from functools import wraps
+from flask import Response, jsonify, redirect, request, send_from_directory, session
+
+EXTRA = ("lateHours", "penalty", "penaltyPay", "completedDate", "returnNote",
+         "idNo", "dp", "settled", "settledDate", "settledPay")
+
+
+def register_admin(app, get_client, cache, purge_selfie, email, password, now_iso):
+    tpl = app.root_path + "/templates"
+
+    def guard(view):
+        @wraps(view)
+        def wrapper():
+            if not session.get("admin"):
+                return jsonify({"message": "Perlu login admin."}), 401
+            return view()
+        return wrapper
+
+    def load():
+        db = get_client()
+        vehicles = db.select("vehicles", "*", order="admin_id.asc")
+        vmap = {v["id"]: v for v in vehicles}
+        store = db.select("admin_store", "*")
+        kind = lambda k: [r["data"] for r in store if r["kind"] == k]
+        meta = {r["id"]: r["data"]["v"] for r in store if r["kind"] == "setting"}
+        orders = []
+        for o in db.select("orders", "*", order="created_at.asc"):
+            orders.append({
+                **(o.get("admin_data") or {}),
+                "id": o["id"], "customer": o["renter_name"], "phone": o["renter_phone"],
+                "vid": vmap.get(o["vehicle_id"], {}).get("admin_id", 0),
+                "start": o["start_date"], "days": o["days"],
+                "status": o["status"], "pay": o["payment_method"],
+            })
+        return {
+            "vehicles": [{
+                "id": v["admin_id"], "name": v["name"], "type": v["type"].title(),
+                "year": v.get("year") or date.today().year,
+                "trans": "Manual" if "manual" in (v.get("transmission") or "").lower() else "Otomatis",
+                "seats": int((re.findall(r"\d+", str(v.get("capacity") or "")) or [2])[0]),
+                "price": v["price_per_day"], "plat": v.get("plat") or "-",
+                "active": v["is_available"],
+            } for v in vehicles],
+            "orders": orders,
+            "reviews": [{
+                "id": r["admin_id"], "name": r["customer_name"], "rating": r["rating"],
+                "text": r["comment"],
+                "vehicle": vmap.get(r["vehicle_id"], {}).get("name", "-"),
+            } for r in db.select("reviews", "*")],
+            "journals": kind("journal"), "maintenance": kind("maintenance"),
+            "acYear": meta.get("acYear", ""), "acStart": meta.get("acStart", ""),
+            "arsip": meta.get("arsip", {}), "notice": meta.get("notice"),
+        }
+
+    def save_vehicle(db, v):
+        old = db.select("vehicles", "*", eq={"admin_id": v["id"]}, limit=1)
+        old = old[0] if old else {}
+        manual = v["trans"] == "Manual"
+        trans = old.get("transmission") or ""
+        if not trans or ("manual" in trans.lower()) != manual:
+            trans = "Manual" if manual else "Matic"
+        cap = str(old.get("capacity") or "")
+        if (re.findall(r"\d+", cap) or [""])[0] != str(v["seats"]):
+            cap = str(v["seats"])
+        row = {"name": v["name"], "type": v["type"].lower(), "price_per_day": int(v["price"]),
+               "is_available": bool(v["active"]), "plat": v["plat"], "year": int(v["year"]),
+               "transmission": trans, "capacity": cap}
+        if old:
+            db.update("vehicles", row, eq={"id": old["id"]})
+        else:
+            db.insert("vehicles", {**row, "id": str(v["id"]), "admin_id": v["id"],
+                                   "description": "", "image_url": ""})
+
+    def save_order(db, o):
+        old = db.select("orders", "*", eq={"id": o["id"]}, limit=1)
+        old = old[0] if old else {}
+        days = int(o["days"])
+        if not 1 <= days <= 30:
+            raise ValueError("Durasi sewa maksimal 30 hari.")
+        start = date.fromisoformat(o["start"])
+        row = {"renter_name": o["customer"], "renter_phone": o.get("phone") or "",
+               "start_date": o["start"], "end_date": str(start + timedelta(days=days)),
+               "days": days, "status": o["status"], "payment_method": o["pay"],
+               "admin_data": {k: o[k] for k in EXTRA if k in o}}
+        price = old.get("price_per_day")
+        veh = db.select("vehicles", "*", eq={"admin_id": o["vid"]}, limit=1)
+        if veh and veh[0]["id"] != old.get("vehicle_id"):
+            price = veh[0]["price_per_day"]
+            row.update(vehicle_id=veh[0]["id"], vehicle_name=veh[0]["name"],
+                       vehicle_type=veh[0]["type"], vehicle_image=veh[0]["image_url"] or "",
+                       price_per_day=price)
+        if price is None:
+            raise ValueError("Kendaraan pesanan tidak ditemukan.")
+        row["total"] = price * days + (old.get("service_fee") or 0)
+        if o["status"] == "siap" and old.get("status") != "siap":
+            row["paid_at"] = now_iso()
+        if old:
+            db.update("orders", row, eq={"id": o["id"]})
+            if o["status"] in ("selesai", "dibatalkan") and old["status"] != o["status"]:
+                purge_selfie(o["id"])
+        else:
+            db.insert("orders", {**row, "id": o["id"], "service_fee": 0, "renter_email": ""})
+
+    @app.get("/admin")
+    def admin_page():
+        return send_from_directory(tpl, "admin.html" if session.get("admin") else "admin_login.html")
+
+    @app.post("/api/login")
+    def admin_panel_login():
+        body = request.get_json(silent=True) or {}
+        ok = hmac.compare_digest(str(body.get("username", "")).encode(), email.encode()) & \
+            hmac.compare_digest(str(body.get("password", "")).encode(), password.encode())
+        if ok:
+            session["admin"] = True
+        return jsonify({"ok": bool(ok), "message": "" if ok else "Email atau password salah."}), 200 if ok else 401
+
+    @app.get("/api/logout")
+    def admin_panel_logout():
+        session.pop("admin", None)
+        return redirect("/admin")
+
+    @app.get("/api/db")
+    @guard
+    def admin_load():
+        return jsonify(load())
+
+    @app.post("/api/db")
+    @guard
+    def admin_save():
+        """Hanya memproses data yang berubah, jadi pesanan baru dari customer tidak terhapus."""
+        ch = request.get_json(silent=True) or {}
+        db = get_client()
+        up, rm = ch.get("upsert", {}), ch.get("remove", {})
+        try:
+            for v in up.get("vehicles", []):
+                save_vehicle(db, v)
+            for o in up.get("orders", []):
+                save_order(db, o)
+            for kind, key in (("journal", "journals"), ("maintenance", "maintenance")):
+                for item in up.get(key, []):
+                    db.insert("admin_store", {"kind": kind, "id": str(item["id"]), "data": item}, upsert_on="kind,id")
+                for i in rm.get(key, []):
+                    db.delete("admin_store", eq={"kind": kind, "id": i})
+            for i in rm.get("orders", []):
+                purge_selfie(i)
+                db.delete("orders", eq={"id": i})
+            for i in rm.get("reviews", []):
+                db.delete("reviews", eq={"admin_id": i})
+            for i in rm.get("vehicles", []):
+                db.delete("vehicles", eq={"admin_id": i})
+            for k, val in ch.get("settings", {}).items():
+                db.insert("admin_store", {"kind": "setting", "id": k, "data": {"v": val}}, upsert_on="kind,id")
+        except (ValueError, KeyError) as exc:
+            return jsonify({"message": str(exc)}), 400
+        finally:
+            cache.clear()
+        return jsonify({"status": "ok"})
+
+    @app.get("/api/backup")
+    @guard
+    def admin_backup():
+        return Response(json.dumps(load()), mimetype="application/json", headers={
+            "Content-Disposition": f"attachment; filename=backup_{int(time.time())}.json"})

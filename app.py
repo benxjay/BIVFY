@@ -26,6 +26,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import safe_join
 
+from admin_panel import register_admin
 from supa import Supabase, SupabaseError
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -961,6 +962,7 @@ def create_app() -> Flask:
         )
         return jsonify(rows)
 
+    register_admin(app, get_client, cache, purge_selfie, ADMIN_EMAIL, ADMIN_PASSWORD, now_iso)
     return app
 
 
