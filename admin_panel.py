@@ -1,14 +1,15 @@
 """Panel admin (/admin) yang membaca & menulis ke Supabase yang sama dengan web customer."""
-import hmac, json, re, time
+import json, re, time
 from datetime import date, timedelta
 from functools import wraps
+from werkzeug.security import check_password_hash
 from flask import Response, jsonify, redirect, request, send_from_directory, session
 
 EXTRA = ("lateHours", "penalty", "penaltyPay", "completedDate", "returnNote",
          "idNo", "dp", "settled", "settledDate", "settledPay")
 
 
-def register_admin(app, get_client, cache, purge_selfie, email, password, now_iso):
+def register_admin(app, get_client, cache, purge_selfie, now_iso):
     tpl = app.root_path + "/templates"
 
     def guard(view):
@@ -108,14 +109,32 @@ def register_admin(app, get_client, cache, purge_selfie, email, password, now_is
     def admin_page():
         return send_from_directory(tpl, "admin.html" if session.get("admin") else "admin_login.html")
 
+    def find_admin(addr):
+        rows = get_client().select("admins", "email,password_hash", eq={"email": addr}, limit=1)
+        return rows[0] if rows else None
+
+    def check_login(addr, pw):
+        addr = str(addr).strip().lower()
+        row = find_admin(addr)
+        if row and check_password_hash(row["password_hash"], str(pw)):
+            session["admin"] = addr
+            return True
+        return False
+
+    app.extensions["check_admin"] = check_login
+
+    @app.before_request
+    def drop_removed_admin():
+        # admin yang sudah dihapus langsung kehilangan akses
+        who = session.get("admin")
+        if who and not request.path.startswith("/static") and not find_admin(str(who)):
+            session.pop("admin", None)
+
     @app.post("/api/login")
     def admin_panel_login():
         body = request.get_json(silent=True) or {}
-        ok = hmac.compare_digest(str(body.get("username", "")).encode(), email.encode()) & \
-            hmac.compare_digest(str(body.get("password", "")).encode(), password.encode())
-        if ok:
-            session["admin"] = True
-        return jsonify({"ok": bool(ok), "message": "" if ok else "Email atau password salah."}), 200 if ok else 401
+        ok = check_login(body.get("username", ""), body.get("password", ""))
+        return jsonify({"ok": ok, "message": "" if ok else "Email atau password salah."}), 200 if ok else 401
 
     @app.get("/api/logout")
     def admin_panel_logout():

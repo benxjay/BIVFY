@@ -887,12 +887,8 @@ def create_app() -> Flask:
         body = request.get_json(silent=True) or {}
         email = str(body.get("email", ""))
         password = str(body.get("password", ""))
-        ok = hmac.compare_digest(email.encode(), ADMIN_EMAIL.encode()) & hmac.compare_digest(
-            password.encode(), ADMIN_PASSWORD.encode()
-        )
-        if ok:
-            session["admin"] = True
-        return jsonify({"ok": bool(ok)}), (200 if ok else 401)
+        ok = app.extensions["check_admin"](email, password)
+        return jsonify({"ok": ok}), (200 if ok else 401)
 
     @app.get("/api/admin/session")
     def admin_session():
@@ -962,7 +958,7 @@ def create_app() -> Flask:
         )
         return jsonify(rows)
 
-    register_admin(app, get_client, cache, purge_selfie, ADMIN_EMAIL, ADMIN_PASSWORD, now_iso)
+    register_admin(app, get_client, cache, purge_selfie, now_iso)
     return app
 
 

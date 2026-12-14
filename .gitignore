@@ -4,3 +4,5 @@ venv/
 .venv/
 *.pyc
 *.log
+AccAdd.py
+AccAdd.html
