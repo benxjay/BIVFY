@@ -72,6 +72,8 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
         if old:
             db.update("vehicles", row, eq={"id": old["id"]})
         else:
+            first = db.select("vehicles", "pos", order="pos.asc", limit=1)
+            row["pos"] = ((first[0]["pos"] or 0) - 1) if first else 0
             db.insert("vehicles", {**row, "id": str(v["id"]), "admin_id": v["id"],
                                    "description": "", "image_url": ""})
 

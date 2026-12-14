@@ -219,12 +219,12 @@ class RateLimiter:
 # TTL panjang aman karena cache dikosongkan setiap admin mengubah data.
 # (Bila dijalankan dengan beberapa worker gunicorn, tiap worker punya cache sendiri:
 #  turunkan CACHE_TTL di .env, mis. 60.)
-cache = TTLCache(ttl=float(os.environ.get("CACHE_TTL", "120")))
+cache = TTLCache(ttl=float(os.environ.get("CACHE_TTL", "0")))
 # Header untuk data publik: browser memakai ulang 30 dtk, CDN (mis. Vercel) 30 dtk lalu
 # menyajikan data lama sambil memperbarui di belakang layar. Dipasang langsung di route
 # (tanpa menyentuh session) supaya tidak ada "Vary: Cookie" yang membuat CDN menyimpan
 # salinan terpisah per pengunjung. Panel admin sebaiknya memanggil API dengan ?_=<timestamp>.
-PUBLIC_CACHE = "public, max-age=30, s-maxage=30, stale-while-revalidate=120"
+PUBLIC_CACHE = "no-store"  # customer selalu dapat data terbaru
 review_limiter = RateLimiter(limit=5, window=600)  # 5 ulasan / 10 menit / IP
 selfie_limiter = RateLimiter(limit=10, window=600)  # 10 unggahan selfie / 10 menit / akun
 
