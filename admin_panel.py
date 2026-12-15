@@ -1,5 +1,5 @@
 """Panel admin (/admin) yang membaca & menulis ke Supabase yang sama dengan web customer."""
-import json, re, time
+import hashlib, json, re, time
 from datetime import date, timedelta
 from functools import wraps
 from werkzeug.security import check_password_hash
@@ -128,6 +128,38 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
         return False
 
     app.extensions["check_admin"] = check_login
+
+    snap = {"t": 0, "v": ""}
+
+    @app.get("/api/version")
+    def version():
+        """Sidik jari data publik (+ pesanan customer yang login). Berubah = ada perubahan."""
+        if time.time() - snap["t"] > 5:  # satu query bersama untuk semua pengunjung
+            db = get_client()
+            pub = [db.select("vehicles", "id,name,price_per_day,is_available,image_url", order="id.asc"),
+                   db.select("reviews", "id,status", eq={"status": "approved"}, order="id.asc")]
+            snap.update(t=time.time(), v=json.dumps(pub, sort_keys=True))
+        mine = ""
+        if session.get("uid"):
+            mine = json.dumps(get_client().select("orders", "id,status,total", eq={"customer_id": session["uid"]}, order="id.asc"), sort_keys=True)
+        resp = jsonify({"v": hashlib.sha1((snap["v"] + mine).encode()).hexdigest()})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.after_request
+    def inject_live(resp):
+        """Sisipkan live.js ke halaman customer (bukan /admin) supaya otomatis refresh."""
+        if request.path.startswith(("/admin", "/api", "/static")) or resp.status_code != 200 \
+                or resp.mimetype != "text/html":
+            return resp
+        resp.direct_passthrough = False
+        html = resp.get_data(as_text=True)
+        if "</body>" in html and "/static/live.js" not in html:
+            resp.set_data(html.replace("</body>", '<script src="/static/live.js" defer></script></body>', 1))
+            for h in ("ETag", "Last-Modified"):
+                resp.headers.pop(h, None)
+            resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     @app.before_request
     def drop_removed_admin():

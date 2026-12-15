@@ -762,6 +762,8 @@ main { min-height: 62vh; }
   .bottom-nav a { flex: 0 0 18%; }
 }
 </style>
+<script>try{if(sessionStorage.getItem("introSeen"))document.documentElement.classList.add("noIntro");else sessionStorage.setItem("introSeen","1")}catch(e){}</script>
+<style>.noIntro #splash{display:none!important}</style>
 </head>
 <body>
 <!-- Splash: ADMIN MODE -->
@@ -2783,6 +2785,7 @@ main { min-height: 62vh; }
   var SPLASH_MS = 3000;
   var el = document.getElementById("splash");
   if (!el) return;
+  if (document.documentElement.classList.contains("noIntro")) { el.remove(); return; }
   document.documentElement.style.overflow = "hidden";
   var gone = false;
   function done() {
