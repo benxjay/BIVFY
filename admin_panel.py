@@ -155,7 +155,7 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
         resp.direct_passthrough = False
         html = resp.get_data(as_text=True)
         if "</body>" in html and "/static/live.js" not in html:
-            resp.set_data(html.replace("</body>", '<script src="/static/live.js" defer></script></body>', 1))
+            resp.set_data(html.replace("</body>", '<script src="/static/live.js?v=3" defer></script></body>', 1))
             for h in ("ETag", "Last-Modified"):
                 resp.headers.pop(h, None)
             resp.headers["Cache-Control"] = "no-store"
