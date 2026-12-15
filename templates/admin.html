@@ -1172,6 +1172,7 @@ main { min-height: 62vh; }
   }
 
   const img = v => {
+    if (v.image) return v.image;
     const c = v.active ? "#d0102b" : "#7a6b6e";
     const body = v.type === "Mobil"
       ? '<path d="M70 150l14-40q4-12 18-12h96q14 0 20 10l22 30h18q10 0 10 10v22H70z" fill="' + c + '"/><circle cx="110" cy="172" r="16" fill="#17090c"/><circle cx="240" cy="172" r="16" fill="#17090c"/>'
@@ -1273,6 +1274,7 @@ main { min-height: 62vh; }
     const tools = '<button class="order-action" data-oedit="' + o.id + '">✎ Edit</button>' +
       (wa ? '<a class="order-action" href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : "") +
       '<button class="order-action" data-inv="' + o.id + '">🧾 Invoice</button>' +
+      '<button class="order-action cancel" data-odel="' + o.id + '">🗑 Hapus</button>' +
       (rem > 0 && o.status !== "dibatalkan" ? '<button class="order-action" data-settle="' + o.id + '">💳 Terima pelunasan</button>' : "");
     return `<div class="order-card">
       <div class="order-card-top">
@@ -1299,10 +1301,11 @@ main { min-height: 62vh; }
     const l = db.orders.filter(o => !q || (o.customer + " " + o.id + " " + (o.phone || "")).toLowerCase().includes(q));
     $("#ogrid").innerHTML = l.length ? l.map(o => orderCard(o)).join("") : '<p style="color:var(--muted)">Belum ada pesanan.</p>';
   }
+  const RSTAT = { pending: "⏳ Menunggu", approved: "✅ Tampil", rejected: "⛔ Ditolak" };
   function renderReviews() {
     $("#rgrid").innerHTML = db.reviews.length ? db.reviews.map(r => `
       <div class="review-card">
-        <div class="review-top"><div class="stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div><button class="review-del" data-rdel="${r.id}">Hapus</button></div>
+        <div class="review-top"><div class="stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div><div class="review-btns"><small>${RSTAT[r.status] || r.status}</small>${r.status !== "approved" ? `<button class="review-del" data-rst="approved" data-id="${r.id}">Setujui</button>` : ""}${r.status !== "rejected" ? `<button class="review-del" data-rst="rejected" data-id="${r.id}">Tolak</button>` : ""}<button class="review-del" data-rdel="${r.id}">Hapus</button></div></div>
         <p>${esc(r.text)}</p>
         <div><span>${esc(r.name[0] || "?")}</span><div><strong>${esc(r.name)}</strong><small>${esc(r.vehicle)}</small></div></div>
       </div>`).join("") : '<p style="color:var(--muted)">Belum ada ulasan.</p>';
@@ -1344,6 +1347,7 @@ main { min-height: 62vh; }
             <label>Harga / hari (Rp)<input name="price" type="number" min="0" step="1000" required value="${v.price}"></label>
             <label>Plat nomor<input name="plat" required value="${esc(v.plat)}" placeholder="H 1234 AB"></label>
           </div>
+          <label>Foto kendaraan<input type="file" name="imgfile" accept="image/png,image/jpeg,image/webp"><input type="hidden" name="image" value="${esc(v.image || "")}"><small id="imgState">${v.image ? "Foto sudah ada. Pilih file untuk menggantinya." : "Belum ada foto."}</small></label>
           <label class="check-row"><input type="checkbox" name="active"${v.active ? " checked" : ""}> Aktif (tampil di situs customer)</label>
         </div>
         <div class="sheet-foot"><button class="primary-btn" type="submit">Simpan</button></div>
@@ -1571,6 +1575,13 @@ main { min-height: 62vh; }
       }
       return;
     }
+    if ((el = t.closest("[data-odel]"))) {
+      confirmSheet("Hapus pesanan", "Hapus pesanan ini permanen? Pesanan juga hilang dari akun customer. Jurnal akuntansi tidak ikut terhapus.", () => { db.orders = db.orders.filter(o => o.id !== el.dataset.odel); save(); renderAll(); toast("Pesanan dihapus"); }); return;
+    }
+    if ((el = t.closest("[data-rst]"))) {
+      const r = db.reviews.find(x => x.id === +el.dataset.id);
+      if (r) { r.status = el.dataset.rst; save(); renderAll(); toast(r.status === "approved" ? "Ulasan ditampilkan di situs" : "Ulasan ditolak"); } return;
+    }
     if ((el = t.closest("[data-rdel]"))) {
       confirmSheet("Hapus ulasan", "Hapus ulasan ini dari situs?", () => { db.reviews = db.reviews.filter(r => r.id !== +el.dataset.rdel); save(); renderAll(); toast("Ulasan dihapus"); }); return;
     }
@@ -1702,10 +1713,23 @@ main { min-height: 62vh; }
     if (e.target.id !== "vform") return;
     e.preventDefault();
     const f = new FormData(e.target), id = +e.target.dataset.id;
-    const data = { name: f.get("name").trim(), type: f.get("type"), trans: f.get("trans"), year: +f.get("year"), seats: +f.get("seats"), price: +f.get("price"), plat: f.get("plat").trim(), active: f.get("active") === "on" };
+    const data = { name: f.get("name").trim(), type: f.get("type"), trans: f.get("trans"), year: +f.get("year"), seats: +f.get("seats"), price: +f.get("price"), plat: f.get("plat").trim(), active: f.get("active") === "on", image: f.get("image") || "" };
     if (id) Object.assign(vById(id), data);
     else db.vehicles.push(Object.assign({ id: Date.now() }, data));
     save(); closeSheet(); renderAll(); toast("Kendaraan disimpan");
+  });
+  document.addEventListener("change", async e => {
+    if (e.target.name !== "imgfile" || !e.target.files[0]) return;
+    const form = e.target.form, state = $("#imgState"), btn = form.querySelector("[type=submit]");
+    const fd = new FormData(); fd.append("file", e.target.files[0]);
+    btn.disabled = true; state.textContent = "Mengunggah...";
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Gagal mengunggah");
+      form.elements.image.value = j.url; state.textContent = "Foto terunggah ✓";
+    } catch (err) { state.textContent = err.message; }
+    btn.disabled = false;
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSheet(); drawerOpen = false; renderDrawer(); } });
 
@@ -2736,6 +2760,19 @@ main { min-height: 62vh; }
     checkRollover();
     renderAll();
     setInterval(tick, 30000);
+    async function refresh() {
+      if (document.hidden || !loaded || $("#sheetWrap").innerHTML) return;
+      try {
+        await queue;
+        if (JSON.stringify(db) !== JSON.stringify(snap)) return;
+        const res = await fetch("/api/db"); if (!res.ok) return;
+        const data = await res.json();
+        if (JSON.stringify(data) === JSON.stringify(snap)) return;
+        db = data; snap = copy(data); if (!Array.isArray(db.maintenance)) db.maintenance = [];
+        renderAll();
+      } catch (e) {}
+    }
+    setInterval(refresh, 8000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
     showView((location.hash || "#dashboard").slice(1));
   })();

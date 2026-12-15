@@ -43,14 +43,15 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
                 "trans": "Manual" if "manual" in (v.get("transmission") or "").lower() else "Otomatis",
                 "seats": int((re.findall(r"\d+", str(v.get("capacity") or "")) or [2])[0]),
                 "price": v["price_per_day"], "plat": v.get("plat") or "-",
-                "active": v["is_available"],
+                "active": v["is_available"], "image": v.get("image_url") or "",
             } for v in vehicles],
             "orders": orders,
             "reviews": [{
                 "id": r["admin_id"], "name": r["customer_name"], "rating": r["rating"],
                 "text": r["comment"],
                 "vehicle": vmap.get(r["vehicle_id"], {}).get("name", "-"),
-            } for r in db.select("reviews", "*")],
+                "status": r["status"],
+            } for r in db.select("reviews", "*", order="created_at.desc")],
             "journals": kind("journal"), "maintenance": kind("maintenance"),
             "acYear": meta.get("acYear", ""), "acStart": meta.get("acStart", ""),
             "arsip": meta.get("arsip", {}), "notice": meta.get("notice"),
@@ -69,13 +70,16 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
         row = {"name": v["name"], "type": v["type"].lower(), "price_per_day": int(v["price"]),
                "is_available": bool(v["active"]), "plat": v["plat"], "year": int(v["year"]),
                "transmission": trans, "capacity": cap}
+        image = v.get("image")
         if old:
+            if image is not None and image != (old.get("image_url") or ""):
+                row["image_url"] = image
             db.update("vehicles", row, eq={"id": old["id"]})
         else:
             first = db.select("vehicles", "pos", order="pos.asc", limit=1)
             row["pos"] = ((first[0]["pos"] or 0) - 1) if first else 0
             db.insert("vehicles", {**row, "id": str(v["id"]), "admin_id": v["id"],
-                                   "description": "", "image_url": ""})
+                                   "description": "", "image_url": image or ""})
 
     def save_order(db, o):
         old = db.select("orders", "*", eq={"id": o["id"]}, limit=1)
@@ -165,6 +169,9 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
                     db.insert("admin_store", {"kind": kind, "id": str(item["id"]), "data": item}, upsert_on="kind,id")
                 for i in rm.get(key, []):
                     db.delete("admin_store", eq={"kind": kind, "id": i})
+            for r in up.get("reviews", []):
+                if r.get("status") in ("pending", "approved", "rejected"):
+                    db.update("reviews", {"status": r["status"]}, eq={"admin_id": r["id"]})
             for i in rm.get("orders", []):
                 purge_selfie(i)
                 db.delete("orders", eq={"id": i})
