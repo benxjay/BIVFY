@@ -19,6 +19,14 @@
     /* Terapkan tema tersimpan sebelum render supaya tidak berkedip. */
     try { if (localStorage.getItem("amarpal_theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
   </script>
+  <script>
+    /* Intro hanya tampil saat kunjungan pertama di browser ini. */
+    try {
+      if (localStorage.getItem("amarpal_intro_seen")) document.documentElement.classList.add("noIntro");
+      else localStorage.setItem("amarpal_intro_seen", "1");
+    } catch (e) {}
+  </script>
+  <style>.noIntro #splash { display: none !important; }</style>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -373,5 +381,14 @@
   window.TERMS = {{ terms|tojson }};
 </script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+  /* Kunjungan berikutnya: lewati intro lewat tombol "Lewati" milik app.js supaya state-nya ikut bersih. */
+  if (document.documentElement.classList.contains("noIntro")) {
+    window.addEventListener("load", function () {
+      var b = document.querySelector('[data-action="skip-splash"]');
+      if (b) b.click();
+    });
+  }
+</script>
 </body>
 </html>
