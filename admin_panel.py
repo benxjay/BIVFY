@@ -35,6 +35,7 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
                 "vid": vmap.get(o["vehicle_id"], {}).get("admin_id", 0),
                 "start": o["start_date"], "days": o["days"],
                 "status": o["status"], "pay": o["payment_method"],
+                "hasSelfie": bool(o.get("selfie_path")),
             })
         return {
             "vehicles": [{

@@ -1057,7 +1057,7 @@ main { min-height: 62vh; }
     <div class="wrap">
       <a class="brand" href="#dashboard"><span class="logo-mark"><svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11h.5A1.5 1.5 0 0 1 21 12.5V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 4.5 11z"/></svg></span><span>RentalAdmin</span></a>
       <p>© 2026 Panel admin rental motor & mobil.</p>
-      <div class="footer-links"><a href="index.html">Lihat situs customer →</a></div>
+      <div class="footer-links"><a href="https://rentcycle-bivfy.vercel.app/" target="_blank" rel="noopener">Lihat situs customer →</a></div>
     </div>
   </footer>
 
@@ -1320,6 +1320,7 @@ main { min-height: 62vh; }
     const tools = '<button class="order-action" data-oedit="' + o.id + '">✎ Edit</button>' +
       (wa ? '<a class="order-action" href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : "") +
       '<button class="order-action" data-inv="' + o.id + '">🧾 Invoice</button>' +
+      (o.hasSelfie ? '<button class="order-action" data-selfie="' + esc(o.id) + '">📷 Foto verifikasi</button>' : "") +
       '<button class="order-action cancel" data-odel="' + o.id + '">🗑 Hapus</button>' +
       (rem > 0 && o.status !== "dibatalkan" ? '<button class="order-action" data-settle="' + o.id + '">💳 Terima pelunasan</button>' : "");
     return `<div class="order-card">
@@ -2477,6 +2478,26 @@ main { min-height: 62vh; }
       </form>`);
   }
 
+
+  async function showSelfie(id) {
+    const o = db.orders.find(x => x.id === id);
+    const head = '<div class="sheet-head"><h2>Foto verifikasi</h2><button class="sheet-close" data-close="sheet" aria-label="Tutup">✕</button></div>';
+    openSheet(head + '<div class="sheet-body"><p class="ac-note">Memuat foto…</p></div>');
+    try {
+      const res = await fetch("/api/admin/orders/" + encodeURIComponent(id) + "/selfie");
+      if (res.status === 401) { window.location.href = "/admin"; return; }
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.url) throw new Error(j.error || j.message || "Foto tidak bisa dimuat.");
+      openSheet(head + '<div class="sheet-body">' +
+        '<p class="ac-note" style="margin-bottom:10px">' + esc(id) + (o ? " · " + esc(o.customer) : "") + '</p>' +
+        '<img src="' + esc(j.url) + '" alt="Foto verifikasi wajah" style="display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#ece8e9">' +
+        '<p class="ac-note" style="margin:10px 0 0">Foto otomatis dihapus saat pesanan selesai atau dibatalkan. Link foto berlaku 5 menit.</p>' +
+        '<a class="outline-btn" href="' + esc(j.url) + '" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;margin-top:12px;padding:0 16px;min-height:40px">Buka ukuran penuh</a></div>');
+    } catch (err) {
+      openSheet(head + '<div class="sheet-body"><p style="color:var(--secondary);line-height:1.7">' + esc(err.message) + "</p></div>");
+    }
+  }
+
   function printInvoice(id) {
     const o = db.orders.find(x => x.id === id);
     if (!o) return;
@@ -2510,6 +2531,7 @@ main { min-height: 62vh; }
     if ((el = e.target.closest("[data-oedit]"))) { orderForm(el.dataset.oedit); return; }
     if ((el = e.target.closest("[data-settle]"))) { settleForm(el.dataset.settle); return; }
     if ((el = e.target.closest("[data-inv]"))) { printInvoice(el.dataset.inv); return; }
+    if ((el = e.target.closest("[data-selfie]"))) { showSelfie(el.dataset.selfie); return; }
   });
   document.addEventListener("submit", e => {
     if (e.target.id !== "sform") return;
