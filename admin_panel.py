@@ -113,7 +113,9 @@ def register_admin(app, get_client, cache, purge_selfie, now_iso):
 
     @app.get("/admin")
     def admin_page():
-        return send_from_directory(tpl, "admin.html" if session.get("admin") else "admin_login.html")
+        resp = send_from_directory(tpl, "admin.html" if session.get("admin") else "admin_login.html")
+        resp.headers["Cache-Control"] = "no-store"  # selalu ambil versi terbaru
+        return resp
 
     def find_admin(addr):
         rows = get_client().select("admins", "email,password_hash", eq={"email": addr}, limit=1)
