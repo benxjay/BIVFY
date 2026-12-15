@@ -283,7 +283,7 @@ button { cursor: pointer; }
 .vehicle-card { overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: var(--card); cursor: pointer; transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s; }
 .vehicle-card:hover { border-color: var(--red); box-shadow: var(--shadow); transform: translateY(-2px); }
 .vehicle-image { position: relative; background: #ece8e9; }
-.vehicle-image img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.vehicle-image img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #ece8e9; }
 .badge { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; }
 .badge.off { background: #6b5d60; }
 .vehicle-body { padding: 18px; }
@@ -328,7 +328,7 @@ html.dark .status.dibatalkan { background: #4a1119; color: #ff9aa8; }
 .order-card { padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
 .order-card + .order-card { margin-top: 16px; }
 .order-card-top { display: flex; align-items: center; gap: 14px; }
-.order-card-top img { width: 84px; height: 63px; flex: none; border-radius: 12px; object-fit: cover; background: #ece8e9; }
+.order-card-top img { width: 84px; height: 63px; flex: none; border-radius: 12px; object-fit: contain; background: #ece8e9; }
 .order-card-top h3 { margin: 6px 0 2px; font-size: 16px; }
 .order-track { display: flex; gap: 6px; margin: 18px 0 4px; padding: 0; list-style: none; }
 .order-track li { flex: 1; display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 3px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 700; }
