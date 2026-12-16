@@ -1,4 +1,4 @@
-/* Amarpal Rent - logika halaman. Data diambil dari API Flask (/api/...). */
+/* BIFVY Rent - logika halaman. Data diambil dari API Flask (/api/...). */
 (() => {
   "use strict";
 
@@ -58,7 +58,7 @@
       label: "Selesai",
       short: "Selesai",
       step: 3,
-      hint: "Sewa sudah selesai. Terima kasih sudah memilih Amarpal Rent.",
+      hint: "Sewa sudah selesai. Terima kasih sudah memilih BIFVY Rent.",
     },
   };
   ORDER_STATUS.dibatalkan = {
@@ -184,7 +184,7 @@
     document.documentElement.classList.toggle("dark", state.dark);
     $("#theme-toggle").innerHTML = icon(state.dark ? "sun" : "moon");
     try {
-      localStorage.setItem("amarpal_theme", state.dark ? "dark" : "light");
+      localStorage.setItem("bivfy_theme", state.dark ? "dark" : "light");
     } catch (e) {
       /* abaikan bila storage diblokir */
     }
@@ -595,8 +595,8 @@
   function resumePending() {
     let id = null;
     try {
-      id = sessionStorage.getItem("amarpal_pending");
-      sessionStorage.removeItem("amarpal_pending");
+      id = sessionStorage.getItem("bivfy_pending");
+      sessionStorage.removeItem("bivfy_pending");
     } catch (e) {
       /* abaikan */
     }
@@ -801,7 +801,7 @@
     if (!state.user) {
       // Sewa butuh akun: simpan kendaraan yang dipilih, lanjutkan setelah login
       try {
-        sessionStorage.setItem("amarpal_pending", v.id);
+        sessionStorage.setItem("bivfy_pending", v.id);
       } catch (e) {
         /* abaikan */
       }
