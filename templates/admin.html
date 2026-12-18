@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
-<!-- admin-ui v5: sidebar kiri, motor-only -->
+<!-- admin-ui v5: sidebar kiri, motor & mobil -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Admin — Rental Motor & Mobil</title>
@@ -1261,7 +1261,7 @@ main { min-height: 62vh; }
   function renderFilters() {
     const opt = (name, list, sel) => list.map(x =>
       '<label><input type="checkbox" data-f="' + name + '" value="' + x + '"' + (sel.includes(x) ? " checked" : "") + "> " + x + "</label>").join("");
-    $("#fType").innerHTML = opt("types", ["Motor"], st.types);
+    $("#fType").innerHTML = opt("types", ["Motor", "Mobil"], st.types);
     $("#fStatus").innerHTML = opt("statuses", ["Aktif", "Nonaktif"], st.statuses);
     const o = Object.entries(sorts).map(([k, v]) => '<option value="' + k + '"' + (st.sort === k ? " selected" : "") + ">" + v + "</option>").join("");
     $("#sort").innerHTML = o; $("#sortM").innerHTML = o;
@@ -1383,7 +1383,7 @@ main { min-height: 62vh; }
         <div class="sheet-body">
           <label>Nama kendaraan<input name="name" required value="${esc(v.name)}" placeholder="mis. Toyota Avanza"></label>
           <div class="form-two">
-            <label>Jenis<select name="type"><option selected>Motor</option></select></label>
+            <label>Jenis<select name="type"><option${v.type !== "Mobil" ? " selected" : ""}>Motor</option><option${v.type === "Mobil" ? " selected" : ""}>Mobil</option></select></label>
             <label>Transmisi<select name="trans"><option${v.trans === "Manual" ? " selected" : ""}>Manual</option><option${v.trans === "Otomatis" ? " selected" : ""}>Otomatis</option></select></label>
           </div>
           <div class="form-two">
@@ -1777,6 +1777,13 @@ main { min-height: 62vh; }
       form.elements.image.value = j.url; state.textContent = "Foto terunggah ✓";
     } catch (err) { state.textContent = err.message; }
     btn.disabled = false;
+  });
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (t.name !== "type" || !t.form || t.form.id !== "vform") return;
+    const seats = t.form.elements.seats;
+    if (t.value === "Mobil" && +seats.value <= 2) seats.value = 4;
+    else if (t.value === "Motor" && +seats.value > 2) seats.value = 2;
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSheet(); drawerOpen = false; renderDrawer(); } });
 
