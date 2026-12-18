@@ -99,6 +99,75 @@
     return blob;
   }
 
+  // Seragamkan foto kendaraan (sama seperti panel admin): margin kosong di sekitar unit
+  // dipotong otomatis, lalu unit dipusatkan di kanvas 4:3 supaya semua foto sama besar.
+  const trimCache = new Map(); // src asli -> data URL hasil (atau null bila gagal)
+  function trimImage(src) {
+    return new Promise((res) => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onerror = () => res(null);
+      im.onload = () => {
+        try {
+          const w = im.naturalWidth, h = im.naturalHeight;
+          if (!w || !h) return res(null);
+          const sc = Math.min(1, 600 / Math.max(w, h));
+          const cw = Math.round(w * sc), ch = Math.round(h * sc);
+          const c = document.createElement("canvas");
+          c.width = cw;
+          c.height = ch;
+          const cx = c.getContext("2d");
+          cx.drawImage(im, 0, 0, cw, ch);
+          const d = cx.getImageData(0, 0, cw, ch).data;
+          let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+          for (let y = 0; y < ch; y++) {
+            for (let x = 0; x < cw; x++) {
+              const i = (y * cw + x) * 4;
+              const bg = d[i + 3] < 16 || (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238);
+              if (!bg) {
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+              }
+            }
+          }
+          if (x1 - x0 < 20 || y1 - y0 < 20) return res(null);
+          const bw = x1 - x0 + 1, bh = y1 - y0 + 1, OW = 800, OH = 600, pad = 0.05;
+          const k = Math.min((OW * (1 - 2 * pad)) / bw, (OH * (1 - 2 * pad)) / bh);
+          const out = document.createElement("canvas");
+          out.width = OW;
+          out.height = OH;
+          out.getContext("2d").drawImage(im, x0 / sc, y0 / sc, bw / sc, bh / sc, (OW - bw * k) / 2, (OH - bh * k) / 2, bw * k, bh * k);
+          res(out.toDataURL("image/webp", 0.9));
+        } catch (e) {
+          res(null); // mis. server foto tanpa CORS: biarkan foto asli (tetap object-fit: contain)
+        }
+      };
+      im.src = src;
+    });
+  }
+  const PHOTO_SEL = ".vehicle-image img, .detail-photo img, .summary-vehicle img, .order-card-top img";
+  function normalizeImages(root = document) {
+    $$(PHOTO_SEL, root).forEach((im) => {
+      const src = im.getAttribute("src");
+      if (!src || src.startsWith("data:")) return;
+      if (trimCache.has(src)) {
+        const r = trimCache.get(src);
+        if (r) im.src = r;
+        return;
+      }
+      trimCache.set(src, null);
+      trimImage(src).then((r) => {
+        trimCache.set(src, r);
+        if (!r) return;
+        $$(PHOTO_SEL).forEach((x) => {
+          if (x.getAttribute("src") === src) x.src = r;
+        });
+      });
+    });
+  }
+
   async function api(url, options = {}) {
     const res = await fetch(url, {
       headers: { "Content-Type": "application/json" },
@@ -327,6 +396,7 @@
       );
     } else if (list.length) {
       box.innerHTML = `<div class="vehicle-grid">${list.map(vehicleCardHtml).join("")}</div>`;
+      normalizeImages(box);
     } else {
       box.innerHTML = `
         <div class="empty-state">
@@ -490,6 +560,7 @@
       html = state.orders.map(orderCard).join("");
     }
     $("#orders-body").innerHTML = html;
+    normalizeImages($("#orders-body"));
     syncScrollLock();
   }
 
@@ -654,6 +725,7 @@
           </div>
         </div>
       </div>`);
+    normalizeImages(m.el);
     $(".modal-close", m.el).addEventListener("click", m.close);
     $("[data-rent]", m.el).addEventListener("click", () => {
       m.close();
@@ -937,6 +1009,7 @@
       { closeOnBackdrop: false },
     );
 
+    normalizeImages(m.el);
     const form = $("form", m.el);
     let submitted = false;
     const showErrors = () =>

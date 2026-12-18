@@ -719,12 +719,13 @@
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #e7e3e4;
+  background: #ece8e9;
 }
 .vehicle-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #ece8e9;
   transition: transform 0.35s;
 }
 .vehicle-card:hover img {
@@ -1043,11 +1044,16 @@ footer a {
 }
 .detail-photo {
   min-height: 560px;
+  display: grid;
+  place-items: center;
+  background: #ece8e9;
 }
 .detail-photo img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #ece8e9;
 }
 .detail-copy {
   padding: 54px 42px 38px;
@@ -1426,7 +1432,8 @@ footer a {
   width: 72px;
   height: 55px;
   border-radius: 9px;
-  object-fit: cover;
+  object-fit: contain;
+  background: #ece8e9;
 }
 .summary-vehicle strong,
 .summary-vehicle span {
@@ -1551,7 +1558,8 @@ footer a {
 .order-card-top img {
   width: 86px;
   height: 76px;
-  object-fit: cover;
+  object-fit: contain;
+  background: #ece8e9;
   border-radius: 10px;
 }
 .order-card-top h3 {
