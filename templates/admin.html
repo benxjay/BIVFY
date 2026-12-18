@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/admin.css?v=3" />
 <style>
 .vehicle-image img,.order-card-top img{object-fit:contain!important;background:#ece8e9}
+.vehicle-image img{width:100%;aspect-ratio:4/3;height:auto;display:block}
 .header-inner{max-width:none}
 .header-search{flex:1 1 auto;max-width:none}
 .site-header nav{gap:22px;margin-left:0}
@@ -511,7 +512,7 @@ main { min-height: 62vh; }
   .catalog-heading label { display: none; }
   #addVehBtn { width: 100% !important; min-height: 46px !important; justify-content: center; }
   .vehicle-grid { grid-template-columns: 1fr; gap: 14px; }
-  .vehicle-image img { max-height: 185px; object-fit: cover; }
+  .vehicle-image img { max-height: none; }
   .admin-actions { grid-template-columns: 1fr 1fr; }
   .admin-actions .danger { width: 100%; grid-column: 1 / -1; min-height: 40px; }
 
@@ -1271,6 +1272,51 @@ main { min-height: 62vh; }
     $("#fcount").textContent = chips.length ? "(" + chips.length + ")" : "";
   }
 
+  /* Auto-crop margin kosong foto kendaraan supaya semua tampil sama besar */
+  const trimCache = new Map();
+  function trimImage(src) {
+    return new Promise(res => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onerror = () => res(null);
+      im.onload = () => {
+        try {
+          const w = im.naturalWidth, h = im.naturalHeight;
+          if (!w || !h) return res(null);
+          const sc = Math.min(1, 600 / Math.max(w, h)), cw = Math.round(w * sc), ch = Math.round(h * sc);
+          const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+          const cx = c.getContext("2d"); cx.drawImage(im, 0, 0, cw, ch);
+          const d = cx.getImageData(0, 0, cw, ch).data;
+          let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+          for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+            const i = (y * cw + x) * 4;
+            const bg = d[i + 3] < 16 || (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238);
+            if (!bg) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          }
+          if (x1 - x0 < 20 || y1 - y0 < 20) return res(null);
+          const bw = x1 - x0 + 1, bh = y1 - y0 + 1, OW = 800, OH = 600, pad = 0.05;
+          const k = Math.min(OW * (1 - 2 * pad) / bw, OH * (1 - 2 * pad) / bh);
+          const out = document.createElement("canvas"); out.width = OW; out.height = OH;
+          out.getContext("2d").drawImage(im, x0 / sc, y0 / sc, bw / sc, bh / sc, (OW - bw * k) / 2, (OH - bh * k) / 2, bw * k, bh * k);
+          res(out.toDataURL("image/webp", 0.9));
+        } catch (e) { res(null); }
+      };
+      im.src = src;
+    });
+  }
+  function normalizeImages() {
+    document.querySelectorAll("#vgrid .vehicle-image img").forEach(im => {
+      const src = im.getAttribute("src");
+      if (!src || src.startsWith("data:")) return;
+      if (trimCache.has(src)) { const r = trimCache.get(src); if (r && r !== true) im.src = r; return; }
+      trimCache.set(src, true);
+      trimImage(src).then(r => {
+        trimCache.set(src, r);
+        if (r) document.querySelectorAll("#vgrid .vehicle-image img").forEach(x => { if (x.getAttribute("src") === src) x.src = r; });
+      });
+    });
+  }
+
   function renderVehicles() {
     const l = filtered();
     $("#vcount").textContent = l.length + " kendaraan ditampilkan";
@@ -1294,6 +1340,7 @@ main { min-height: 62vh; }
           </div>
         </div>
       </article>`).join("");
+    normalizeImages();
   }
 
   const steps = { menunggu: 0, siap: 1, selesai: 2 };
